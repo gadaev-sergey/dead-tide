@@ -1,7 +1,7 @@
 // The same projector frusta and visibility tests are used by opaque
 // materials and the low-resolution volume integral. Depth is WebGL NDC.
-// Four tiles for the moon and 22 projectors, including both rescue gates.
-export const cols=7,rows=4,count=22
+// Four tiles for the moon and 24 projectors, including both rescue gates.
+export const cols=7,rows=4,count=24
 export const visibility=`
  #ifdef PROJECTORS
  const int lightCount=${count};

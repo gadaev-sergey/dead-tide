@@ -99,7 +99,6 @@ export function levels(scene,b,obstacles,beacon,label){
  rail(16.05,-8,16.05,-3.9,5.7);rail(16.05,-1.4,16.05,1.52,5.7)
  rail(16,-7.95,26,-7.95,5.7);rail(25.95,-8,25.95,1.58,5.7)
  rail(16,1.52,22.28,1.52,5.7);rail(24.93,1.52,26,1.52,5.7)
- rail(25.95,1.6,25.95,14,0);rail(16.9,13.95,26,13.95,0)
  b.box(iron,21.5,-.51,3,9.1,.95,22)
  for(const x of [18.3,25.1])for(const z of [-6.9,12.8]){
   b.cyl(iron,x,-4,z,.78,7.53)
@@ -233,11 +232,14 @@ export function levels(scene,b,obstacles,beacon,label){
  beacon(19.45,3.83,11.59,true)
  // Braced cable rack above the rear of the rig.
  for(const x of [-14.45,12.6]){
-  for(const z of [14.9,16.3]){
-   b.box(iron,x,2.85,z,.26,5.7,.29)
-   b.box(gold,x,.54,z,.29,1.08,.32)
-   for(const s of [-1,1])b.beam(iron,[x,4,z],[x+s*1.89,5.56,z],.085)
-  }
+  // Cantilever the rack over the stern route, clear of the shoulder camera.
+  const z=14.25
+  obstacle(x,z,.34,.34,0,5.7)
+  b.box(iron,x,2.85,z,.31,5.7,.31)
+  b.box(gold,x,.54,z,.34,1.08,.34)
+  b.box(iron,x,5.63,15.28,.29,.26,2.41)
+  b.beam(iron,[x,3.8,z],[x,5.56,16.3],.125)
+  for(const s of [-1,1])b.beam(iron,[x,4,z],[x+s*1.89,5.56,14.9],.085)
   beacon(x,7.31,15.64,true)
  }
  for(const z of [14.9,16.3]){

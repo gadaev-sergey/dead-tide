@@ -15,6 +15,10 @@ const paths={
  rifle:'M2 10h8V8h7v2h5m-4 0v3H7l-5 3zm6 3-1 4m5-4 2 5 3-1-2-4'
 }
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>'
+const routes={
+ boat:'Лодка на востоке. Следуйте по жёлтым стрелкам вдоль южного борта к причалу E.',
+ heli:'Вертолёт на западе. Пройдите через площадку B по мосту на палубу D.'
+}
 const keys={food:'G',bandage:'H'}
 const ids=[...Object.keys(projects),...Object.keys(equipment)]
 const $=sel=>document.querySelector(sel)
@@ -69,7 +73,7 @@ export function workshop(make,use,interact,close){
   let message=equipment[id]?.name+'  ·  Готово'
   if(projects[id]){
    if(p.repairs[id]<1)message=projects[id].name+'  ·  Ремонт на 50%'
-   else message=id==='platform'?'Палуба D подключена. Выберите транспорт.':'Путь открыт. Пройдите через площадку B на палубу D.'
+   else message=id==='platform'?'Питание D и E восстановлено. Выберите транспорт.':routes[id]
   }
   if(id==='ammo')message='Боезапас пополнен для всех стволов в арсенале'
   hint.textContent=message
@@ -82,7 +86,7 @@ export function workshop(make,use,interact,close){
  }
  function open(p){
   player=p
-  hint.textContent=p.destination?'Выйдите на палубу D через площадку B.':p.repairs.platform===1?'Почините лодку или вертолёт.':'Восстановите платформу, чтобы открыть ремонт транспорта.'
+  hint.textContent=p.destination?routes[p.destination]:p.repairs.platform===1?'Почините лодку или вертолёт.':'Восстановите платформу, чтобы открыть ремонт транспорта.'
   refresh()
   panel.showModal()
   $('#work-close').focus({preventScroll:true})
@@ -122,14 +126,30 @@ export function workshop(make,use,interact,close){
   const escape=!!destination
   let to=escape?sites[destination]:bench
   let label=escape?projects[destination].name:'Верстак'
-  const title=escape?(p.x< -17?'Эвакуация':'На палубу D через B'):
+  const route=destination==='boat'?'Причал E · восток':'Палуба D · запад'
+  const title=escape?(distance(to)<6?'Эвакуация':route):
    job==='platform'?'Ремонт платформы  '+repairs.platform*100+'%':job?projects[job].name+'  ·  50%':'Лодка или вертолёт'
+  // Guide the player out of the workbench area around container 245.
+  // Leave the transport pin in place as a distant landmark.
+  if(destination==='boat'&&p.x>-6&&p.x<48&&p.y<.4){
+   if(p.x<3&&p.z>=6&&p.z<14.8){
+    to={x:1.2,z:15.56};label='Южный борт'
+   }else if(p.z>=14.8){
+    to={x:48.66,z:15.56};label='Поворот к лодке'
+   }
+  }else if(destination==='heli'&&p.x>-19&&p.x<3&&p.z>4.9){
+   if(p.x>=-2&&p.z>6.8){
+    to={x:-1.3,z:6.15};label='Лестница B'
+   }else if(p.z<=6.8){
+    to={x:-20,z:6.15};label='За мостом'
+   }
+  }
   let count=0,nearest=Infinity
   const show=p.ads<.43&&!p.down&&!(p.thirdPerson&&(p.reload||p.inspect))
   for(const item of cargo){
    if(!item.active)continue
    const {kind,x,z}=item,r=resources[kind],d=distance(item)
-   if(!escape&&!ready&&d<nearest&&costs.some(cost=>p.stock[kind]<cost[kind])){
+   if(!escape&&!ready&&d<36&&d<nearest&&costs.some(cost=>p.stock[kind]<cost[kind])){
     to=item;label=r.name;nearest=d
    }
    if(show&&item.landed&&d<14&&!escape){

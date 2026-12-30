@@ -1,3 +1,4 @@
+import {wings} from './wings.js'
 import {fixtures} from './fixtures.js'
 import {levels} from './levels.js'
 import {rescueDeck} from './rescue-deck.js'
@@ -56,17 +57,13 @@ export function rig(scene,U){
   b.box(edge,s*16.94,-.46,0,.24,.92,34)
   b.box(edge,0,-.46,s*16.94,34,.92,.24)
   for(const y of [.09,.57,1.07]){
-   if(s<0)b.box(y===.57?rust:gold,s*16.92,y,0,.066,y<.2?.18:.067,34)
-   else for(const [z,len] of [[-7.7,18.6],[15.48,3.04]])b.box(y===.57?rust:gold,16.92,y,z,.066,y<.2?.18:.067,len)
    b.box(y===.57?rust:gold,0,y,s*16.92,34,y<.2?.18:.067,.066)
   }
   for(let i=-16;i<=16;i+=2){
-   for(const [x,z] of [[16.92*s,i],[i,16.92*s]]){
-    if(x===16.92&&z>1.55&&z<14)continue
-    b.cyl(gold,x,.56,z,.045,1.11,0,0,6)
-    b.box(edge,x,.16,z,.105,.32,.11)
-    if(i%8===0)beacon(x,1.25,z,false,i?0xff2e0c:0xff9d22)
-   }
+   const z=s*16.92
+   b.cyl(gold,i,.56,z,.045,1.11,0,0,6)
+   b.box(edge,i,.16,z,.105,.32,.11)
+   if(i%8===0)beacon(i,1.25,z,false,i?0xff2e0c:0xff9d22)
   }
   for(const x of [-13,-9,9,13]){
    b.cyl(iron,x,-4,16*s,.64,7.85)
@@ -205,6 +202,7 @@ export function rig(scene,U){
  flood(-2.87,4.78,-11.67,[.62,0,-2.17],0xa9dfff,2.16,32)
  // Offshore crane with truss boom, pulley block and hook.
  function crane(x,z,s){
+  solid(x,z,3.04,3.04,7.6)
   b.cyl(0x9e5916,x,1.2,z,1.52,12)
   b.cyl(iron,x,7,z,1.8,1.2)
   b.box(gold,x,8.35,z,3.65,1.95,3.7)
@@ -224,7 +222,7 @@ export function rig(scene,U){
   b.curve(edge,[[x+s*13,7.4,z],[x+s*13,6.8,z],[x+s*13+.36,6.62,z],[x+s*13+.58,6.93,z]],.085)
   beacon(x+14*s,19.2,z,true)
  }
- crane(17.9,-19.2,-1)
+ crane(19.2,-19.2,-1)
  crane(-20.2,19.8,1)
  // Vertical separator tanks.
  for(const [x,z] of [[12.2,-12.1],[12.35,-8.78],[-14,12.3]]){
@@ -249,7 +247,7 @@ export function rig(scene,U){
   b.cyl(gold,x,.64,z,.17,1.28)
   flood(x,h,z,target,colour,watt,half);beacon(x,h+.5,z,true)
  }
- for(const [a,e] of [[[10.05,5.31,-5.65],[17.9,9,-19.2]],[[-13.1,6,-3.6],[-9,12,-21]],[[-14.9,4.9,8.86],[-4.7,4.9,14.6]],[[14.5,5.6,8],[17.9,9,-19.2]]]){
+ for(const [a,e] of [[[10.05,5.31,-5.65],[19.2,9,-19.2]],[[-13.1,6,-3.6],[-9,12,-21]],[[-14.9,4.9,8.86],[-4.7,4.9,14.6]],[[14.5,5.6,8],[19.2,9,-19.2]]]){
   for(let i=0;i<3;i++)b.curve(edge,[a,[(a[0]+e[0])/2,(a[1]+e[1])/2-1.6-i*.32,(a[2]+e[2])/2+i*.23],e],.028)
  }
  // The west feed passes over the new gate, clear of the B–D walkway.
@@ -293,6 +291,7 @@ export function rig(scene,U){
  bulkhead(15.96,4.59,-.84,-1,0,0x88deff,1.53,1.84)
  bulkhead(-9.57,2.53,.71,0,1,0xff9a50,.86,1.53)
  bulkhead(8.13,2.57,11.27,0,-1,0xff6327,.84,1.58)
+ wings(b,{solid,container,crate,beacon,label,flood})
  const bulbs=new Batch(),reinforcement=new Batch()
  const power=rescueDeck(b,obstacles,{stairs,rail,beacon,label,reinforcement,
   flood:(...args)=>flood(...args,1,bulbs)})
@@ -301,7 +300,7 @@ export function rig(scene,U){
  if(lamps.length!==count)throw new Error('Light count '+lamps.length)
  const structure=b.finish(scene,metal)
  structure.name='platform-structure'
- for(const [x,z] of [[19.53,2.9],[24.21,-.19],[-12.65,3.05],[8,-4.71],[11.52,10.28],[-4,12.51]]){
+ for(const [x,z] of [[19.53,2.9],[24.21,-.19],[-12.65,3.05],[8,-4.71],[11.52,10.28],[-4,12.51],[-47,9],[-40,-15],[31,-9],[43,12]]){
   const obj=group(scene,x,.65,z)
   b.box(0x27443e,0,0,0,.72,.53,.27,0,0,0,.043)
   for(const q of [-1,1]){

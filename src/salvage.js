@@ -6,7 +6,11 @@ import {resources} from './expedition.js'
 // probe (crossing time, pressure and available run-up) as the spray shader.
 const lanes=[
  [0,-12,'bandage'],[0,-1,'metal'],[0,2,'wood'],[0,5,'cloth'],[0,15,'food'],
- [1,-7,'cloth'],[1,-2,'wood'],[1,1,'metal'],[1,3,'food'],[1,11,'bandage']
+ [1,-7,'cloth'],[1,-2,'wood'],[1,1,'metal'],[1,3,'food'],[1,11,'bandage'],
+ [2,-52,'wood'],[2,-39,'metal'],[2,-27,'food'],
+ [3,-50,'bandage'],[3,-41,'cloth'],[3,-31,'wood'],
+ [4,28,'metal'],[4,42,'cloth'],[4,54,'bandage'],
+ [5,29,'wood'],[5,39,'food'],[5,53,'metal']
 ]
 export function salvage(samples,nav,make){
  const tracks=lanes.map(([row,x,kind])=>{

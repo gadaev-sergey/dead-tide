@@ -9,6 +9,7 @@ import assert from 'node:assert/strict'
 const folder=await mkdtemp(join(tmpdir(),'tide-light-'))
 console.log(folder)
 const args=process.argv.slice(2)
+const character=args.includes('--third')?await (await import('./build-character.mjs')).cookCharacter(await readFile('assets/characters/Girl.glb')):null
 // Instrument the test bundle only. Clear one depth layer while preserving
 // all of the visible meshes, the other lights, animation time and weather.
 const probe={name:'shadow-probe',setup(b){
@@ -26,9 +27,9 @@ const probe={name:'shadow-probe',setup(b){
   return {contents:src.replace('return {resize,render}',hook+'return {resize,render}')}
  })
 }}
-const script=await build({plugins:args.includes('--verify')?[probe]:[],stdin:{resolveDir:process.cwd(),contents:`
+const script=await build({define:{DEAD_TIDE_CHARACTER:JSON.stringify(character)},plugins:args.includes('--verify')?[probe]:[],stdin:{resolveDir:process.cwd(),contents:`
 import {game} from './src/game.js'
-import {roofX} from './src/rain.js'
+import {roofX,roofZ} from './src/rain.js'
 import {rng} from './src/render.js'
 import {ShaderMaterial} from 'three'
 Math.random=rng(4137)
@@ -37,11 +38,15 @@ let hero,live
 let clock=0
 window.strikes=[]
 const audio=new Proxy({}, {get:(_,key)=>key==='surf'?(pan,power)=>window.strikes.push([clock,pan,power]):()=>{}})
-const settings={sense:100,quality:'high',shake:true,flashes:true,blur:70}
+const settings={thirdPerson:!!DEAD_TIDE_CHARACTER,sense:100,quality:'high',shake:true,flashes:true,blur:70}
 const stage=game(settings,audio,input,
- {reset(){},info(){},hit(){},finish(){},hud(p,time,arr){hero=p;live=arr}})
+ {reset(){},info(){},hit(){},finish(){},hud(p,time,arr){hero=p;live=arr}},DEAD_TIDE_CHARACTER)
 const standard=document.querySelector('#world canvas')
 const shots={
+ berth:[48.23,0,10.6,-.92,-.17,1.42],gate:[43.5,0,8,-1.55,-.07,1.28],
+ helipad:[-21.7,2.15,-3.22,.55,-.07,1.4],bridge:[-12.4,2.15,6.15,1.57,-.06,2.1],
+ tanks:[-36.2,0,4.2,1.02,.04,.69],freight:[37,0,.4,-.48,.06,1.4],
+ arrows:[13.6,0,15.46,-1.47,-.225,1.37],
  spawn:[0,0,10,0,-.077,.14],walk:[0,0,8.33,0,-.19,2.4],
  stairs:[7.89,0,8.65,0,.053,.5],crate:[1.97,0,8.38,-.625,-.3,1.47],
  reverse:[.56,0,3.6,3.14,-.066,.36],top:[8,2.88,-1.7,1.98,-.4,.51],
@@ -69,6 +74,7 @@ Object.assign(shots,{
  below:[8,2.88,-7.11,.41,-.14,2.51],wind:[-11.21,0,2.6,1.734,-.092,3.7]
 })
 stage.reset();stage.update(0)
+window.prepare=stage.prepare
 window.ready=()=>['faceMap','hideMap','clothesMap'].every(name=>live[0].material.uniforms[name].value.image?.complete)
 window.frame=(key,quality='high')=>{
  const [x,y,z,yaw,pitch,t]=shots[key]
@@ -76,6 +82,10 @@ window.frame=(key,quality='high')=>{
  Math.random=rng(22285)
  stage.reset();stage.update(0)
  Object.assign(hero,{x,y,z,yaw,pitch})
+ if(['berth','gate','helipad','bridge'].includes(key)){
+  hero.repairs.platform=1
+  hero.repairs[key==='berth'||key==='gate'?'boat':'heli']=1
+ }
  for(let i=0;i<Math.round(60*t);i++)stage.update(1/60)
  stage.draw()
  return standard.toDataURL('image/jpeg',.962).split(',')[1]
@@ -150,7 +160,7 @@ window.waterTest=q=>{
  const rig=scene.getObjectByName('platform-structure')
  const rain=scene.children.find(o=>o.isGroup&&o.children.some(p=>p.isPoints&&p.geometry.attributes.cell))
  const map=u.roofs.value.image
- const at=(x,z)=>map.data[Math.floor((z+18)*16)*map.width+Math.floor((x+roofX)*16)]
+ const at=(x,z)=>map.data[Math.floor((z+roofZ)*16)*map.width+Math.floor((x+roofX)*16)]
  const m=rig.material
  const unlit=new ShaderMaterial({uniforms:m.uniforms,vertexShader:m.vertexShader,defines:m.defines,
    fragmentShader:m.fragmentShader.replace('pigment.rgb*1.22,pigment.w','vec3(0.),pigment.w')})
@@ -176,7 +186,8 @@ window.waterTest=q=>{
   return buffer
  }
  const baseline=snap('normal')
- const result={height:[at(0,3),at(19.6,6),at(20,0),at(8,-3),at(8,3),at(-21,6),at(-2.85,9.15)]}
+ const result={height:[at(0,3),at(19.6,6),at(20,0),at(8,-3),at(8,3),at(-21,6),at(-2.85,9.15)],
+  wings:[at(-57,-25),at(57,26),at(0,-20),at(0,20)]}
  for(const layer of ['bodies','emitters','ripples','rain','repeat']){
   const test=snap(layer)
   let lower=0,upper=0
@@ -249,6 +260,7 @@ try{
  await page.setContent('<style>body{margin:0}</style><div id="world"></div>')
  await page.addScriptTag({content:script.outputFiles[0].text})
  await page.waitForFunction(()=>window.ready(),null,{timeout:15000})
+ if(character)await page.evaluate(()=>window.prepare())
  const selected=args.filter(n=>!n.startsWith('-'))
  const reel=args.includes('--reel'),testShots=args.includes('--samples')
  const list=selected.length||reel||testShots?selected:await page.evaluate(()=>window.keys)
@@ -276,6 +288,8 @@ try{
   const test=await page.evaluate(q=>window.waterTest(q),q)
   console.log(q,JSON.stringify(test))
   const [outside,ward,radio,landing,stairs,rescue,bench]=test.height
+  const [west,east,north,south]=test.wings
+  assert.ok(west>=0&&east>=0&&north<0&&south<0,'Incorrect rain catchment along the hull')
   assert.ok(outside===0&&ward>3.7&&radio>9&&landing>2.8&&stairs>1&&stairs<2)
   assert.ok(Math.abs(rescue-2.15)<.01&&bench>2.2)
   for(const name of ['bodies','emitters','ripples']){

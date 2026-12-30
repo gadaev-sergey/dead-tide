@@ -232,6 +232,7 @@ function indicators(root,x,y,z,material){
 export function vehicles(scene,U){
  const create=site=>group(scene,site.x,site.y,site.z)
  const boat=create(BOAT),heli=create(HELICOPTER),casters=[],material=surface(U)
+ boat.rotation.y=Math.PI // Present the boarding lights to the west approach.
  const spin=helicopter(heli,material,casters)
  const outboards=lifeboat(boat,material,casters)
  const aircraft=indicators(heli,.959,.919,1.66,material)

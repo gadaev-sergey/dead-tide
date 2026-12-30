@@ -9,7 +9,7 @@ export const resources={
 export const projects={
  platform:{name:'Платформа',steps:[
   ['Укрепить настил',{wood:3,metal:2}],
-  ['Запитать палубу D',{metal:3,cloth:1}]
+  ['Подать питание на D и E',{metal:3,cloth:1}]
  ]},
  boat:{name:'Лодка',steps:[
   ['Заделать корпус',{wood:4,cloth:1}],

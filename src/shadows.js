@@ -154,9 +154,9 @@ export function shadows(renderer,U,platform,loot){
   cam.lookAt(cam.position.clone().add(axis))
   return cam
  })
- const moon=new T.OrthographicCamera(-34,34,17,-17,.2,104)
- const centre=V(-3.5,3.8,0)
- moon.position.copy(centre).addScaledVector(V(.255,.36,-.9).normalize(),55)
+ const moon=new T.OrthographicCamera(-66,66,26,-26,.2,130)
+ const centre=V(0,4,.5)
+ moon.position.copy(centre).addScaledVector(V(.255,.36,-.9).normalize(),65)
  moon.lookAt(centre);spots.push(moon)
  const torch=new T.PerspectiveCamera(62,1,.084,29)
  const matrix=c=>{c.updateMatrixWorld();return new T.Matrix4().multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse)}

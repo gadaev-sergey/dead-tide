@@ -79,6 +79,9 @@ try{
 
  await page.mouse.down({button:'right'})
  assert.ok((await step(360)).reticle>.5,'Crosshair missing while aiming')
+ // Aim at the torso. The worker's head sways clear of the resting reticle.
+ await page.evaluate(()=>window.dispatchEvent(new MouseEvent('mousemove',{movementY:22})))
+ await step(18)
  await shot('aim')
  await page.mouse.down()
  const fired=await step(18)

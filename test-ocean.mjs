@@ -1,12 +1,30 @@
 import assert from 'node:assert/strict'
-import {probes,elevation} from './src/swell.js'
+import {probes,elevation,edges,columns} from './src/swell.js'
+import {FOOTPRINT} from './src/layout.js'
+import {waveAt} from './src/surge.js'
 import {surfSamples,surfVoice} from './src/surf-audio.js'
 
 const eye={x:0,z:-15}
 const rig=probes([{x:0,z:-14,w:1,d:1,base:0}])
 const beam=rig.stations.find(s=>s.x===0&&s.z===-17)
 assert.equal(beam.reach,2)
-assert.ok(rig.stations.some(s=>s.x===26&&s.nx===-1))
+assert.ok(rig.stations.some(s=>s.x===58&&s.nx===-1))
+const inside=(x,z)=>FOOTPRINT.some(o=>Math.abs(x-o.x)<o.w&&Math.abs(z-o.z)<o.d)
+const crest=new Float32Array(rig.samples.length)
+for(let i=0;i<crest.length;i+=4)crest.set([1,1,6.6,8],i)
+const perimeter=new Set()
+for(const [x,z,tx,tz,nx,nz,span] of edges){
+ assert.ok(span<columns)
+ for(let i=.5;i<span;i++){
+  const u=x+tx*i,v=z+tz*i
+  assert.ok(inside(u+.5*nx,v+.5*nz)&&!inside(u-.5*nx,v-.5*nz))
+  const hit=waveAt(crest,{x:u+.5*nx,z:v+.5*nz},1.26)
+  assert.ok(hit&&hit.force>.5)
+  perimeter.add(u+','+v)
+ }
+}
+assert.equal(perimeter.size,376)
+for(const x of [-33,-17,17,26])assert.equal(waveAt(crest,{x,z:0},1.26),null)
 assert.ok(probes([{x:0,z:-14,w:1,d:1,base:0,rail:true}]).stations
  .find(s=>s.j===beam.j).reach>6)
 

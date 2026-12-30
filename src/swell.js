@@ -1,3 +1,5 @@
+import {MAIN,WEST,EAST,FOOTPRINT} from './layout.js'
+
 // Fixed world coordinates are shared by the GPU water surface and the
 // hull probes. Length, amplitude, bearing, phase anchor and crest skew.
 const trains=[
@@ -25,16 +27,27 @@ export function elevation(x,z,t){
  }
  return y
 }
-// The sea, airborne spray and post-processing share one hull outline.
+// The central strip overlaps both wings so the joints at +/-17 are
+// interior everywhere except the two open ends of the strip.
 export const hull=`
+ const vec2 stripHalf=vec2(${(EAST.x+EAST.w).toFixed(1)},${MAIN.d.toFixed(1)});
+ const vec2 wingHalf=vec2(${EAST.w.toFixed(1)},${EAST.d.toFixed(1)});
+ const vec2 wingCentre=vec2(${EAST.x.toFixed(1)},${EAST.z.toFixed(1)});
  float hull(vec2 p){
-   float mainDeck=max(abs(p.x),abs(p.y))-17.;
-   float east=max(abs(p.x-21.5)-4.5,abs(p.y-3.)-11.);
-   float west=max(abs(p.x+25.)-8.,abs(p.y+1.)-15.);
-   return min(mainDeck,min(east,west));
+   vec2 strip=abs(p)-stripHalf;
+   vec2 wing=abs(vec2(abs(p.x),p.y)-wingCentre)-wingHalf;
+   return min(max(strip.x,strip.y),max(wing.x,wing.y));
  }
 `
 export const swell=hull+`
+ // Point towards the nearest rail, including inside the recessed bays.
+ vec2 toHull(vec2 p){
+   vec2 q=p-vec2(p.x<0.?-wingCentre.x:wingCentre.x,wingCentre.y);
+   vec2 a=clamp(p,-stripHalf,stripHalf)-p;
+   vec2 b=clamp(q,-wingHalf,wingHalf)-q;
+   vec2 delta=dot(a,a)<dot(b,b)?a:b;
+   return delta*inversesqrt(max(.00001,dot(delta,delta)));
+ }
  void wave(vec2 p,float t,vec2 k,float w,float phase,float a,float skew,
            inout float y,inout vec2 slope,inout vec2 orbital,inout float compression){
    float u=dot(p,k)+phase-w*t;
@@ -55,17 +68,17 @@ export const swell=hull+`
  }
 `
 
-// A row per exposed edge, including the stepped outline of the annex.
-// Each entry gives the first probe, tangent, inward normal and span.
+// Each exposed rail gives a first probe, tangent, inward normal and span.
+// Rows 0..5 are the north/south pairs used by salvage deliveries.
 export const edges=[
- [-17,-17,1,0,0,1,34],[-17,17,1,0,0,-1,34],
- [-33,-16,0,1,1,0,30],[17,-17,0,1,-1,0,9],
- [17,14,0,1,-1,0,3],[26,-8,0,1,-1,0,22],
- [17,14,1,0,0,-1,9],
- [-33,-16,1,0,0,1,16],[-33,14,1,0,0,-1,16],
- [-17,-17,0,1,1,0,1],[-17,14,0,1,1,0,3]
+ ...FOOTPRINT.flatMap(({x,z,w,d})=>[[x-w,z-d,1,0,0,1,2*w],[x-w,z+d,1,0,0,-1,2*w]]),
+ ...[WEST,EAST].map(({x,z,w,d})=>[x+Math.sign(x)*w,z-d,0,1,-Math.sign(x),0,2*d]),
+ ...[WEST,EAST].flatMap(({x,z,w,d})=>{
+  const nx=Math.sign(x),side=x-nx*w
+  return [[side,z-d,0,1,nx,0,d-z-MAIN.d],[side,MAIN.d,0,1,nx,0,z+d-MAIN.d]]
+ })
 ]
-export const columns=35
+export const columns=1+Math.max(...edges.map(e=>e[6]))
 // Metres and seconds, shared by the GPU wash and the advancing hit front.
 export const runup={lag:.19,margin:.03,base:.68,range:5.33,duration:.98}
 const clamp=v=>Math.max(0,Math.min(1,v))

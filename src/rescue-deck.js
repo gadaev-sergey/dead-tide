@@ -4,12 +4,12 @@ import {RingGeometry} from 'three'
 export const RESCUE_DECK={x:-25,z:-1,w:8,d:15,h:2.15,walk:true}
 const y=RESCUE_DECK.h
 export const HELICOPTER={x:-25,y,z:-8,w:1.2,d:4.4,h:y+2.4,access:{x:-22.9,y,z:-6.75}}
-export const BOAT={x:-29.5,y,z:8,w:1.4,d:3.2,h:y+1.36,access:{x:-27.2,y,z:8}}
+export const BOAT={x:52,y:0,z:8,w:1.4,d:3.2,h:1.36,access:{x:49.6,y:0,z:8}}
 
 export function rescueDeck(b,obstacles,{stairs,rail,beacon,label,flood,reinforcement}){
  const iron=0x465059,edge=0x222a30,steel=0x939fa1,rust=0x874125,gold=0xf49b1c,white=0xe6e1c8
  const {x,z,w,d}=RESCUE_DECK
- obstacles.push(RESCUE_DECK,{...HELICOPTER,base:y},{...BOAT,base:y})
+ obstacles.push(RESCUE_DECK,{...HELICOPTER,base:y},{...BOAT,base:BOAT.y})
  // Deck B and the rescue deck share a level. The second stair flight
  // connects the north pumps to the helicopter without crossing B.
  const bridge={x:-14.45,z:6.15,w:2.55,d:1.25,h:y,walk:true}
@@ -33,10 +33,13 @@ export function rescueDeck(b,obstacles,{stairs,rail,beacon,label,flood,reinforce
   reinforcement.box(-0x58ecc6,bridge.x,y+.035,side,4.91,.039,.037)
  }
  stairs(-12,-8.5,-5,0,2.5,y)
- // Jacketing and braces under the raised landing. Plate seams form
- // a two-metre grid continuous between the two vehicle bays.
+ stairs(-37.5,6.15,4.5,0,2.5,y)
+ // Clad all four sides now that the lower deck surrounds the pad.
  b.box(edge,x,y-.41,z,2*w,.74,2*d)
- b.box(iron,-17.07,.69,z,.15,1.41,2*d)
+ for(const s of [-1,1]){
+  b.box(iron,x+s*(w-.07),.69,z,.15,1.41,2*d)
+  b.box(iron,x,.69,z+s*(d-.07),2*w,1.41,.15)
+ }
  for(let k=-15;k<14;k++)b.box(edge,-16.97,.69,k,.16,1.43,.094)
  for(let i=-32;i<-17;i+=2)for(let k=-15;k<14;k+=2)
   b.box(k<0?0x35535b:0x49565b,i,y-.035,k,1.98,.07,1.98)
@@ -53,9 +56,10 @@ export function rescueDeck(b,obstacles,{stairs,rail,beacon,label,flood,reinforce
   b.box(gold,x,y+.012,end-s*.46,14.95,.023,.097)
   for(const i of [-32.89,-17.11])beacon(i,y+1.21,end,true)
  }
- rail(-32.89,-15.89,-32.89,13.89,y)
+ rail(-32.89,-15.89,-32.89,4.9,y)
+ rail(-32.89,7.4,-32.89,13.89,y)
  for(const [a,c] of [[-15.89,-9.75],[-7.25,4.9],[7.4,13.89]])rail(-17.11,a,-17.11,c,y)
- for(let k=-15;k<14;k++)b.box(gold,-32.41,y+.014,k,.33,.025,.42,0,.49)
+ for(let k=-15;k<14;k++)if(k<5||k>7)b.box(gold,-32.41,y+.014,k,.33,.025,.42,0,.49)
 
  // Inner paint ring, perimeter guide lights and touchdown bars.
  const hx=HELICOPTER.x,hz=HELICOPTER.z
@@ -70,33 +74,41 @@ export function rescueDeck(b,obstacles,{stairs,rail,beacon,label,flood,reinforce
   b.cyl(edge,u,y+.036,v,.136,.07,0,0,8)
   b.cyl(-0x5efbc0,u,y+.083,v,.084,.036,0,0,8)
  }
- // Lifeboat launch lane and chevrons leading from the bridge.
+ // Follow the cool chevrons from the bridge towards the helipad.
  for(const s of [-1,1]){
-  b.box(gold,BOAT.x,y+.015,BOAT.z+s*4.06,5.14,.026,.13)
-  b.box(gold,BOAT.x+s*2.51,y+.015,BOAT.z,.12,.026,8.14)
-  for(let i=0;i<5;i++)b.box(white,-18.95-i*1.41,y+.018,6.15+s*.27,.17,.028,.74,0,s*.71)
+  for(let i=0;i<3;i++)b.box(white,-18.95-i*1.41,y+.018,6.15+s*.27,.17,.028,.74,0,s*.71)
+  for(let i=0;i<4;i++)b.box(white,-22.9+s*.27,y+.018,5.25-i*1.4,.74,.028,.17,0,-s*.71)
  }
- for(let i=-31;i<=-19;i++)b.box(gold,i,y+.016,1.15,.58,.024,.1)
+ // Keep the side of the launch cradle open at both boarding approaches.
+ const {x:bx,z:bz}=BOAT
+ for(const s of [-1,1]){
+  b.box(gold,bx,.015,bz+s*4.06,5.14,.026,.13)
+  b.box(gold,bx+2.51,.015,bz+s*2.03,.12,.026,4.07)
+  b.box(gold,bx-2.51,.015,bz+s*2.84,.12,.026,2.44)
+  for(let i=0;i<5;i++)b.box(white,bx-3.64-i*1.41,.018,bz+s*.27,.17,.028,.74,0,-s*.71)
+ }
 
- // Both entrances have readable signs even on emergency power.
- // Their outward-facing floodlights share the restored electrical circuit.
+ // Each exit has its own repair-powered projector and an always legible gate.
  const switches=[]
- for(const [k,name,target,c,power] of [
-  [-8.5,'ВЕРТОЛЁТ',HELICOPTER,0x93dfff,1.66],
-  [6.15,'ЛОДКА',BOAT,0xff7936,3.2]
+ for(const [u,k,h,face,name,target,c,power] of [
+  [-17.2,-8.5,y,1,'D  /  ВЕРТОЛЁТ',HELICOPTER,0x93dfff,1.66],
+  [-17.2,6.15,y,1,'D  /  ВЕРТОЛЁТ',null],
+  [bx-5.4,bz,BOAT.y,-1,'E  /  ЛОДКА',BOAT,0xff7936,3.2]
  ]){
   for(const s of [-1,1]){
    const side=k+s*1.31
-   b.box(iron,-17.2,y+1.91,side,.21,3.82,.15)
-   b.box(gold,-17.2,y+.46,side,.23,.92,.17)
-   b.beam(steel,[-17.2,y+2.66,side],[-17.2,y+3.46,k+s*.69],.048)
-   obstacles.push({x:-17.2,z:side,w:.105,d:.075,base:y,h:y+3.82})
+   b.box(iron,u,h+1.91,side,.21,3.82,.15)
+   b.box(gold,u,h+.46,side,.23,.92,.17)
+   b.beam(steel,[u,h+2.66,side],[u,h+3.46,k+s*.69],.048)
+   obstacles.push({x:u,z:side,w:.105,d:.075,base:h,h:h+3.82})
   }
-  b.box(edge,-17.2,y+3.69,k,.26,.61,2.96)
-  b.box(-0x60efca,-17.06,y+3.43,k,.036,.048,2.89)
-  label('D  /  '+name,-17.06,y+3.72,k,2.73,.54,Math.PI/2,'#d7ffec','#125041',.84)
-  b.cyl(iron,-17.2,y+4.33,k,.071,.71)
-  switches.push(flood(-17.2,y+4.82,k,[target.x,y+.68,target.z],c,power,45))
+  b.box(edge,u,h+3.69,k,.26,.61,2.96)
+  b.box(face>0?-0x60efca:-0xffa13d,u+face*.14,h+3.43,k,.036,.048,2.89)
+  label(name,u+face*.14,h+3.72,k,2.73,.54,face*Math.PI/2,'#fff6dc',face>0?'#125041':'#963e14',.84)
+  if(target){
+   b.cyl(iron,u,h+4.33,k,.071,.71)
+   switches.push(flood(u,h+4.82,k,[target.x,h+.68,target.z],c,power,45))
+  }
  }
  return on=>{for(const toggle of switches)toggle(on)}
 }

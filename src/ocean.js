@@ -1,19 +1,29 @@
 import * as T from 'three'
 import {common,mesh,rng} from './render.js'
-import {swell,hull} from './swell.js'
+import {swell,hull,edges} from './swell.js'
+import {FOOTPRINT} from './layout.js'
 import {froth} from './sea-foam.js'
 import {count} from './light-shader.js'
 
 // Keep most vertices at the hull. The outer grid covers the horizon with
 // progressively wider cells. The shorter waves turn into surface normals.
 export function ocean(scene,U,sky){
- const g=new T.PlaneGeometry(340,340,344,344);g.rotateX(-Math.PI/2)
+ const g=new T.PlaneGeometry(2,2,344,344);g.rotateX(-Math.PI/2)
  const p=g.attributes.position
+ // Spend three quarters of each axis on the rig and the breaking crests.
+ // Outside that collar the grid opens gradually towards the horizon.
+ const stretch=(v,span)=>v*span+Math.sign(v)*156*Math.max(0,4*Math.abs(v)-3)**3
  for(let i=0;i<p.count;i++){
-  const x=p.getX(i),z=p.getZ(i),k=Math.max(Math.abs(x),Math.abs(z))/170
-  const scale=.303+.697*k**3.8
-  p.setXYZ(i,x*scale,0,z*scale)
+  p.setXYZ(i,stretch(p.getX(i),88),0,stretch(p.getZ(i),48))
  }
+ // Skip expensive wave evaluations under solid deck plates.
+ const under=(x,z,inset)=>FOOTPRINT.some(o=>Math.abs(x-o.x)<o.w-inset&&Math.abs(z-o.z)<o.d-inset)
+ const indices=[],base=g.index.array
+ for(let i=0;i<base.length;i+=6){
+  if(under(p.getX(base[i]),p.getZ(base[i]),1))continue
+  for(let j=0;j<6;j++)indices.push(base[i+j])
+ }
+ g.setIndex(indices)
  const mat=new T.ShaderMaterial({uniforms:U,side:T.DoubleSide,
  vertexShader:common+swell+`
   varying vec3 wp,waveNormal;
@@ -38,7 +48,7 @@ export function ocean(scene,U,sky){
    float lee=smoothstep(14.,21.,p.y);
    height-=max(0.,height)*lee*.41*(1.-smoothstep(3.,11.,edge));
    height=mix(min(height,-.15),height,smoothstep(-.06,4.85,edge));
-   vec2 inward=-normalize(p+vec2(.0001));
+   vec2 inward=toHull(p);
    float fold=smoothstep(.35,4.,height)*(1.-smoothstep(2.4,6.6,edge));
    p+=inward*fold*(.98+erosion*.87);
    crest=vec3(comp,y,hit);
@@ -117,15 +127,21 @@ export function ocean(scene,U,sky){
  sea.frustumCulled=false
  // Small groups of spray peel away from compressing crests and follow
  // the wind after detaching. Sample the water only at the takeoff time.
- const rand=rng(797),data=[]
+ const rand=rng(797),data=[],perimeter=edges.reduce((sum,e)=>sum+e[6],0)
  for(let i=0;i<63100;i++){
-  const scale=i%2?69:33
-  let x=(rand()*2-1)*scale,z=(rand()*2-1)*scale
-  if(i%4===0){
-   x=rand()*43-17
-   z=(i%8?1:-1)*(20+rand()*3.8)
+  let x,z
+  if(i%3){
+   // Weight each rail by length so all sides of both wings throw spray.
+   let d=rand()*perimeter,row=0
+   while(d>edges[row][6])d-=edges[row++][6]
+   const [ox,oz,tx,tz,nx,nz]=edges[row],off=1.4+5.8*rand()
+   x=ox+tx*d-nx*off
+   z=oz+tz*d-nz*off
+  }else{
+   x=(rand()*2-1)*110
+   z=(rand()*2-1)*80
   }
-  if(Math.max(Math.abs(x),Math.abs(z))>16)data.push(x,rand(),z)
+  if(!under(x,z,0))data.push(x,rand(),z)
  }
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(data,3))
@@ -147,7 +163,7 @@ export function ocean(scene,U,sky){
     y*=smoothstep(.0,4.85,edge);
     vec3 world=vec3(p.x,y,p.y);
     if(collar){
-     vec2 inward=-normalize(p);
+     vec2 inward=toHull(p);
      world.xz+=inward*(.85+life*(1.97+1.6*k));
      world.xz+=vec2(.91,1.08)*life;
      world.y+=life*(2.08+2.83*k-3.27*life);

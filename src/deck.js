@@ -1,3 +1,4 @@
+import {MAIN,WEST,EAST} from './layout.js'
 import * as T from 'three'
 import {backwash} from './sea-foam.js'
 import {roofUV} from './rain.js'
@@ -120,7 +121,7 @@ export function deck(scene,U,renderer){
    v/=d;
    vec3 plate=texture2D(plates,uv).rgb;
    vec4 paint=texture2D(paintMap,p/34.+.5);
-   if(p.x>17.)paint.a=0.;
+   if(abs(p.x)>17.)paint.a=0.;
    vec3 grain=texture2D(noiseMap,uv*2.7).rgb;
    float dirt=fbm(p*2.)+.36*grain.r;
    float exposed=1.-step(.04,texture2D(roofs,${roofUV}).r);
@@ -163,9 +164,9 @@ export function deck(scene,U,renderer){
    color=skim(color,p,wash,current,metal+vec3(.23,.36,.46),image);
    gl_FragColor=vec4(air(color,d),1.);
   }`})
- const floor=mesh(scene,new T.PlaneGeometry(34,34),mat)
+ const floor=mesh(scene,new T.PlaneGeometry(2*MAIN.w,2*MAIN.d),mat)
  floor.rotation.x=-PI/2
- mesh(floor,new T.PlaneGeometry(9,22),mat,21.5,-3,0)
+ for(const {x,z,w,d} of [WEST,EAST])mesh(floor,new T.PlaneGeometry(2*w,2*d),mat,x,-z,0)
  const horizon=new T.Plane(),clip=new T.Vector4(),corner=new T.Vector4()
  return {resize(w,h,low){
    const scale=low?.32:.68

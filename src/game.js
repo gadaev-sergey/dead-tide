@@ -1,3 +1,4 @@
+import {MAIN,WEST,EAST} from './layout.js'
 import {ballistics} from './ballistics.js'
 import {exploration} from './exploration.js'
 import {inspection} from './glove-flex.js'
@@ -105,11 +106,26 @@ export function game(settings,sound,input,ui,character=null){
   const t=clamp(time/235)
   const type=Math.random()<(time>48?.1+.075*t:0)?2:Math.random()<(time>13?.17+.18*t:0)?1:0
   for(let i=0;i<36;i++){
-   let x=Math.random()*32-16,z=Math.sign(Math.random()-.5)*16.35
-   if(Math.random()<.5)[x,z]=[z,x]
-   if(Math.random()<.22){
-    if(Math.random()<.5){x=24.6;z=-7+Math.random()*7}
-    else{x=18+Math.random()*6;z=13.45}
+   let x,z
+   if(Math.abs(player.x)>MAIN.w){
+    // Breach the rim of the wing being explored. The old deck seams
+    // are open passages, so don't spawn in the middle of those lanes.
+    const wing=player.x>0?EAST:WEST
+    const side=Math.random()
+    if(side<.4){
+     x=wing.x+Math.sign(wing.x)*(wing.w-.65)
+     z=wing.z+(Math.random()*2-1)*(wing.d-1)
+    }else{
+     x=wing.x+(Math.random()*2-1)*(wing.w-1)
+     z=wing.z+(side<.7?-1:1)*(wing.d-.65)
+    }
+   }else{
+    x=Math.random()*32-16;z=Math.sign(Math.random()-.5)*16.35
+    if(Math.random()<.5)[x,z]=[z,x]
+    if(Math.random()<.22){
+     if(Math.random()<.5){x=24.6;z=-7+Math.random()*7}
+     else{x=18+Math.random()*6;z=13.45}
+    }
    }
    if(!nav.free(x,z,.65)||distance({x,z},player)<9||enemies.live.some(e=>Math.hypot(x-e.x,z-e.z)<1.12))continue
    enemies.spawn(x,z,type,0,nav.level(x,z));return

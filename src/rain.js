@@ -1,22 +1,26 @@
 import * as T from 'three'
 import {rng,uniform,mesh,group,common} from './render.js'
 import {visibility} from './light-shader.js'
+import {FOOTPRINT} from './layout.js'
 
-export const roofX=36,roofWidth=64
-export const roofUV=`(p+vec2(${roofX}.,18.))/vec2(${roofWidth}.,36.)`
+// A one-metre empty border keeps clamped samples over the sea uncovered.
+export const roofX=1+Math.max(...FOOTPRINT.map(o=>o.w-o.x))
+export const roofZ=1+Math.max(...FOOTPRINT.map(o=>o.d-o.z))
+export const roofWidth=roofX+1+Math.max(...FOOTPRINT.map(o=>o.x+o.w))
+const roofDepth=roofZ+1+Math.max(...FOOTPRINT.map(o=>o.z+o.d))
+export const roofUV=`(p+vec2(${roofX}.,${roofZ}.))/vec2(${roofWidth}.,${roofDepth}.)`
 
 // Top of the walkable structure in metres. Include the individual stair
 // treads, the ceilings and the decks spanning the service passage.
 function catchment(platform){
- const scale=16,w=roofWidth*scale,h=36*scale
+ const scale=16,w=roofWidth*scale,h=roofDepth*scale
  const data=new Float32Array(w*h).fill(-9)
  function roof(x,z,hw,hd,y){
   const u=Math.max(0,Math.round((x-hw+roofX)*scale)),v=Math.min(w,Math.round((x+hw+roofX)*scale))
-  const a=Math.max(0,Math.round((z-hd+18)*scale)),b=Math.min(h,Math.round((z+hd+18)*scale))
+  const a=Math.max(0,Math.round((z-hd+roofZ)*scale)),b=Math.min(h,Math.round((z+hd+roofZ)*scale))
   for(let i=a;i<b;i++)for(let j=u;j<v;j++)data[i*w+j]=Math.max(y,data[i*w+j])
  }
- roof(0,0,17,17,0)
- roof(21.5,3,4.5,11,0)
+ for(const o of FOOTPRINT)roof(o.x,o.z,o.w,o.d,0)
  for(const o of platform.obstacles)if(!o.rail&&!o.slope)roof(o.x,o.z,o.w,o.d,o.h)
  for(const o of platform.steps)roof(o.x,o.z,o.w,o.d,o.h)
  roof(21.6,-3.18,4.49,4.69,9.67)
@@ -26,8 +30,9 @@ function catchment(platform){
  return map
 }
 
-// An impact's cell, cycle and phase uniquely identify the drop. The streak
-// approaches the NEXT impact while the previous wave is still dispersing.
+// Tile a fixed-size field around the eye. Wrap whole cells only beyond
+// the fade distance, allowing for the downwind drift of the falling drop.
+const width=188,pitch=.315
 const cycle=`
  attribute vec4 cell;
  uniform sampler2D roofs;
@@ -41,7 +46,9 @@ const cycle=`
   float id=floor(clock)+next;
   vec3 jitter=fract(vec3(cell.z,cell.w,cell.z+cell.w)+id*vec3(.61803,.37223,.82137));
   size=.26+.74*jitter.z*jitter.z;
-  vec2 p=cell.xy+.296*(jitter.xy-.5);
+  const float periodXZ=${(width*pitch).toFixed(3)};
+  vec2 tile=floor((eye.xz+vec2(2.4,.9)-cell.xy)/periodXZ+.5);
+  vec2 p=cell.xy+periodXZ*tile+.296*(jitter.xy-.5);
   return vec3(p.x,heightAt(p),p.y);
  }
 `
@@ -89,7 +96,7 @@ function streaks(group,U,cells){
     vec3 p=impact+velocity*age;
     if(impact.y<0.)p.y+=9.;
     float d=length(p-eye);
-    if(d>34.||p.y<heightAt(p.xz)||p.y<-.01||d<.33)return;
+    if(d>27.||p.y<heightAt(p.xz)||p.y<-.01||d<.33)return;
     vec4 head=viewMatrix*vec4(p,1.);
     if(head.z>-.2)return;
     vec4 test=projectionMatrix*head;
@@ -101,7 +108,7 @@ function streaks(group,U,cells){
     float focus=1.-smoothstep(.42,2.37,d);
     float radius=.00161+.00318*k;
     float w=max(1.26*pixel,radius)+.009*focus;
-    float alpha=(.22+.56*k)*min(1.,sqrt((radius+.001)/w))*smoothstep(.4,1.63,d)*(1.-smoothstep(14.,34.,d));
+    float alpha=(.22+.56*k)*min(1.,sqrt((radius+.001)/w))*smoothstep(.4,1.63,d)*(1.-smoothstep(14.,27.,d));
     colour=vec4(rainLight(p,k),alpha);
     // Widen out-of-focus drops and taper their motion trails toward the tail.
     uvDrop=position.xy;
@@ -288,7 +295,7 @@ function waveField(U,cells){
 export function rain(scene,U,platform){
  U.roofs=uniform(catchment(platform))
  const random=rng(881),data=[]
- for(let x=-129;x<105;x++)for(let z=-76;z<76;z++)data.push([x*.315,z*.315,random(),random()])
+ for(let x=-width/2;x<width/2;x++)for(let z=-width/2;z<width/2;z++)data.push([x*pitch,z*pitch,random(),random()])
  // Shuffling gives the low quality subset the same spatial distribution.
  for(let i=data.length-1;i>0;i--){
   const j=Math.floor(random()*(i+1))

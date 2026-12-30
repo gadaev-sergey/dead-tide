@@ -218,17 +218,14 @@ export function breakers(scene,U,platform,sound){
  const data=new T.DataTexture(state.samples,columns,edges.length,T.RGBAFormat,T.FloatType)
  data.needsUpdate=true
  Object.assign(U,{breakers:uniform(data),foamCells:uniform(foamMap())})
- const hull=[],probe=[]
- for(const s of state.stations){
-  hull.push(s.x,s.z,s.nx,s.nz)
-  probe.push((s.j/4)%columns,Math.floor(s.j/4/columns))
- }
- const anchors=new T.InstancedBufferAttribute(new Float32Array(hull),4)
- const coords=new T.InstancedBufferAttribute(new Float32Array(probe),2)
+ const layers=[],capacity=state.stations.length
+ const anchors=new T.InstancedBufferAttribute(new Float32Array(capacity*4),4).setUsage(T.DynamicDrawUsage)
+ const coords=new T.InstancedBufferAttribute(new Float32Array(capacity*2),2).setUsage(T.DynamicDrawUsage)
  function geometry(){
   const g=new T.InstancedBufferGeometry()
   g.setAttribute('hullPoint',anchors);g.setAttribute('probe',coords)
-  g.instanceCount=state.stations.length
+  g.instanceCount=0
+  layers.push(g)
   return g
  }
  sheets(jets,U,geometry)
@@ -241,6 +238,19 @@ export function breakers(scene,U,platform,sound){
   sound.surf?.(pan,gain)
  }
  return {jets,resize,reset:state.reset,samples:state.samples,update(){
-  if(state.advance(U.time.value,U.eye.value,impact))data.needsUpdate=true
+  const time=U.time.value
+  if(!state.advance(time,U.eye.value,impact))return
+  data.needsUpdate=true
+  // Keep the full probe texture for gameplay and deck wash, but submit
+  // only recent impacts to the three spray passes at the 24 Hz probe rate.
+  let count=0
+  for(const {x,z,nx,nz,j} of state.stations){
+   if(time-state.samples[j]>4.1||state.samples[j+1]<.07)continue
+   anchors.setXYZW(count,x,z,nx,nz)
+   coords.setXY(count,(j/4)%columns,Math.floor(j/4/columns))
+   count++
+  }
+  anchors.needsUpdate=coords.needsUpdate=true
+  for(const layer of layers)layer.instanceCount=count
  }}
 }

@@ -1,6 +1,6 @@
 {
   "name": "dead-tide",
-  "version": "2.18.0",
+  "version": "2.19.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -23,7 +23,7 @@
     "test:hands": "node test-hands.mjs",
     "preview:hands": "node hand-preview.mjs",
     "test:revolver": "node test-revolver.mjs",
-    "test:expedition": "node test-expedition.mjs && node test-workshop.mjs",
+    "test:expedition": "node test-map.mjs && node test-expedition.mjs && node test-workshop.mjs",
     "test:night": "node simulation.mjs",
     "test:rain": "node lights.mjs pool wake drain --raincheck",
     "test:ocean": "node test-ocean.mjs && node lights.mjs crest surge wash --oceancheck",

@@ -7,6 +7,8 @@ const script=await build({stdin:{resolveDir:process.cwd(),contents:`
 import {game,GUNS} from './src/game.js'
 import {rng,V,clamp} from './src/render.js'
 import {resources} from './src/expedition.js'
+import {MAIN} from './src/layout.js'
+import {BOAT,HELICOPTER} from './src/rescue-deck.js'
 const check=(condition,message)=>{if(!condition)throw Error(message)}
 const input={dx:0,dy:0,stickX:0,stickY:0}
 const sound=new Proxy({},{get:()=>()=>{}})
@@ -51,9 +53,9 @@ window.runRescue=id=>{
  function go(x,z){
   while(Math.hypot(x-p.x,z-p.z)>.1)steer(x,z)
  }
- for(const [n,t] of [6.4,13.4,21.5,29.5].entries()){
+ for(const t of [6.4,13.4,21.5,29.5]){
   while(frames/30<t)steer(0,10)
-  const lane=cargo.filter(c=>c.active&&c.landed&&c.z>0&&['metal','wood','cloth'].includes(c.kind))
+  const lane=cargo.filter(c=>c.active&&c.landed&&Math.abs(c.x)<MAIN.w&&c.z>0&&['metal','wood','cloth'].includes(c.kind))
   for(const item of lane.sort((a,b)=>b.x-a.x))go(item.x,item.z)
   go(-1,11.38)
   check(near==='bench','Returning to workbench')
@@ -63,8 +65,16 @@ window.runRescue=id=>{
   go(0,10)
  }
  check(p.destination===id,'Missing parts: '+JSON.stringify([p.stock,p.repairs]))
- go(0,10);go(0,6.15);go(-20,6.15)
- go(-20,sites[id].z);go(sites[id].x,sites[id].z)
+ const site=sites[id]
+ go(0,10)
+ if(id==='boat'){
+  // Follow the southern passage around the container and the isolation ward.
+  go(0,15.6);go(18,15.6);go(site.x,15.6)
+ }else{
+  go(0,6.15);go(-20,6.15);go(-20,site.z)
+ }
+ go(site.x,site.z)
+ check(near===id,'Missing boarding prompt '+id)
  stage.interact()
  check(result===id,'Boarding')
  return {result,seconds:frames/30,stock:p.stock,life:p.life,kills:p.points}
@@ -84,12 +94,12 @@ function start(){
 start()
 window.ready=()=>['faceMap','hideMap','clothesMap'].every(name=>enemies[0].material.uniforms[name].value.image?.complete)
 window.salvageTest=()=>{
- const landed=new Set()
+ const landed=new Set(),wings=new Set()
  let flight,launchZ,peak=0,picked
  for(let i=0;i<360;i++){
   tick()
   if(!flight){
-   flight=cargo.find(c=>c.active&&c.kind==='metal')
+   flight=cargo.find(c=>c.active&&c.kind==='metal'&&Math.abs(c.x)<MAIN.w)
    if(flight)launchZ=flight.root.position.z
   }
   if(flight){
@@ -107,10 +117,14 @@ window.salvageTest=()=>{
     Object.assign(p,{x:0,z:10})
    }
   }
-  for(const item of cargo)if(item.active&&item.landed)landed.add(item.kind)
+  for(const item of cargo)if(item.active&&item.landed){
+   if(Math.abs(item.x)<MAIN.w)landed.add(item.kind)
+   else wings.add(item.x<0?'west':'east')
+  }
  }
  check(picked&&Object.keys(resources).every(kind=>landed.has(kind)),'Missing supplies: '+[...landed])
- return [...landed]
+ check(wings.size===2,'Missing outer deck deliveries, got '+[...wings])
+ return {central:[...landed],wings:[...wings]}
 }
 function supplies(){
  Object.assign(p.stock,{metal:30,wood:20,cloth:10,food:2})
@@ -140,9 +154,9 @@ window.craftingTest=()=>{
  check(p.life===100&&p.boost>0&&p.stock.food===1,'Food')
  tick();check(p.boost<15&&p.boost>14,'Boost timer')
 }
-function walk(key,condition){
+function walk(key,condition,limit=240){
  input.keys[key]=true
- for(let i=0;i<240&&!condition();i++)tick()
+ for(let i=0;i<limit&&!condition();i++)tick()
  input.keys[key]=false
  check(condition(),'Blocked '+key+' at '+[p.x,p.y,p.z])
 }
@@ -159,13 +173,24 @@ window.escapeTest=id=>{
   &&p.stock.cloth===(id==='boat'?8:7),'Incorrect repair cost '+id)
  reject(id)
  check(!result,'Won at workbench')
- // Reach D from the spawn by climbing the blue stairs and crossing the bridge.
- walk('KeyW',()=>p.z<=6.21)
- walk('KeyA',()=>p.x<=-20)
- check(Math.abs(p.y-sites[id].y)<.05,'Bridge height')
  const site=sites[id]
- walk(id==='boat'?'KeyS':'KeyW',()=>Math.abs(p.z-site.z)<.12)
- walk('KeyA',()=>p.x<=site.x)
+ if(id==='boat'){
+  check(BOAT.x===52&&BOAT.y===0&&BOAT.z===8,'Boat is not at the east dock')
+  check(site.x===49.6&&site.y===0&&site.z===8,'Boat access point')
+  Object.assign(p,{x:-27.2,y:2.15,z:8});stage.interact()
+  check(!result,'Boat still boards at the former west berth')
+  Object.assign(p,{x:0,y:0,z:10})
+  walk('KeyS',()=>p.z>=15.55)
+  walk('KeyD',()=>p.x>=site.x,390)
+  walk('KeyW',()=>Math.abs(p.z-site.z)<.12)
+ }else{
+  check(HELICOPTER.x===-25&&HELICOPTER.z===-8,'Helicopter moved from the west deck')
+  walk('KeyW',()=>p.z<=6.21)
+  walk('KeyA',()=>p.x<=-20)
+  check(Math.abs(p.y-site.y)<.05,'Bridge height')
+  walk('KeyW',()=>Math.abs(p.z-site.z)<.12)
+  walk('KeyA',()=>p.x<=site.x)
+ }
  check(near===id&&!result,'Boarding point '+id)
  stage.draw()
  p.grounded=false;stage.interact();check(!result,'Boarded in midair')
