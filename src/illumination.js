@@ -41,6 +41,11 @@ export const lighting=visibility+`
      spec+=falloff*broad*(.34+1.38*pow(h,86.))*smoothstep(-.07,.23,nl);
    }
    vec3 fire=vec3(1.,.405,.098)*bang*8.6*shadow/(1.+dist*dist);
+   #ifdef GIRL
+    // The palms and face sit behind the forward-facing torch frustum.
+    // Only the nearby, muzzle-facing side catches the flash.
+    fire+=vec3(1.,.405,.098)*bang*max(0.,dot(n,f))*1.6/(1.+6.*dist*dist);
+   #endif
    light+=fire;spec+=fire*.25;
    return base*light*detail+spec*gloss;
  }

@@ -239,7 +239,10 @@ export function optics(renderer,U){
    draw(scatter,world,mist)
    tex.value=world.texture;dx.value.set(1/mist.width,1/mist.height)
    screen.material=composite;renderer.setRenderTarget(film);renderer.render(screen,ortho)
-   if(gun){renderer.clearDepth();renderer.render(gun.scene,gun.camera)}
+   // The final contact filter samples this depth buffer even with no
+   // viewmodel. Discard its silhouette when switching to the shoulder.
+   renderer.clearDepth()
+   if(gun)renderer.render(gun.scene,gun.camera)
    for(let i=0;i<glow.length;i++)draw(i?blur:extract,i?glow[i-1]:film,glow[i])
    draw(grade,film,null)
   }

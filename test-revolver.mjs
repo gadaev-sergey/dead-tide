@@ -42,6 +42,7 @@ async function open(touch=false){
  await page.goto(url,{waitUntil:'load',timeout:60000})
  await page.evaluate(async level=>{
   await document.fonts.ready
+  document.querySelector('#thirdPerson:checked')?.click()
   const quality=document.querySelector('#quality')
   quality.value=level
   quality.dispatchEvent(new Event('input'))

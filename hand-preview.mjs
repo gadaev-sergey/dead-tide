@@ -118,6 +118,7 @@ try{
  await page.addStyleTag({content:'#reload,#reticle,#kills,#suspend,#clock,#life,#guide,#belt,#boost,#pins,#interact,#notice{display:none}'})
  await page.evaluate(async()=>{
   await document.fonts.ready
+  document.querySelector('#thirdPerson:checked')?.click()
   const quality=document.querySelector('#quality')
   quality.value='high';quality.dispatchEvent(new Event('input'))
   document.querySelector('#start').click()

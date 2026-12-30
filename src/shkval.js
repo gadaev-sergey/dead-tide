@@ -88,7 +88,7 @@ export function shkval(U,environment){
   scene.environmentIntensity=.87+.28*U.flash.value
  }
  let fired=false,dx=0,dy=0
- function update(dt,time,p,fall){
+ function update(dt,time,p,fall,place){
   const load=p6Pose(p),{age,tilt,u,i,feeding}=load
   const s=sample('shot',.2+age*P6_RATE)
   if(tilt){
@@ -112,14 +112,15 @@ export function shkval(U,environment){
   body.rotation.set(mix(.071*free-.304*p.run-.039*pump,.139+.016*lift,tilt),
    mix(.206*free+.297*p.run+.01*step,.87-.048*lift,tilt),
    mix(-.136*free-.23*p.run+.019*step+.268*pump-.049*kick,-1.26-.059*lift,tilt),'YXZ')
-  braceWeapon(body,fall)
+  if(place)place(body,tilt)
+  else braceWeapon(body,fall)
   root.updateWorldMatrix(true,false)
   bolt.userData.cut.setComponents(-1,0,0,.32).applyMatrix4(root.matrixWorld)
   const wrists=hold(load,s,p)
   if(fired){fx.flash();fired=false}
-  fx.update(dt,age,wrists)
+  fx.update(dt,age,place?null:wrists)
   light()
  }
- return {scene,camera,update,pickup:display,fire(){fired=true},
+ return {scene,camera,body,fx,update,pickup:display,fire(){fired=true},
   reset(){fired=false;dx=dy=0;fx.reset()}}
 }

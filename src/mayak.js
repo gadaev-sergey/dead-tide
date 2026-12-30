@@ -52,7 +52,7 @@ export function mayak(U,renderer){
  scene.environmentIntensity=.84
  let age=9,fired=false,dx=0,dy=0
 
- function update(dt,time,p,fall){
+ function update(dt,time,p,fall,place){
   const load=reloadPose(p)
   const {tilt,open,count,u,eject}=load
   if(!fired)age+=dt
@@ -97,15 +97,16 @@ export function mayak(U,renderer){
   body.rotation.set(.006*free+.031*ads-.37*p.run+.079*tilt+.175*tiltBack+.026*press,
    .257*free+.295*p.run+.54*tilt+.008*swing,
    -.104*free-.27*p.run-.14*tilt+.019*swing-.041*press,'YXZ')
-  braceWeapon(body,fall)
+  if(place)place(body,tilt)
+  else braceWeapon(body,fall)
   const wrists=hands(load,p,shot.pull,shot.kick)
   if(fired){fx.flash();fired=false}
-  fx.update(dt,age,wrists)
+  fx.update(dt,age,place?null:wrists)
   flash.intensity=U.bang.value*.43
   spill()
   moon.intensity=2.1+U.flash.value*2.9
   scene.environmentIntensity=.84+.23*U.flash.value
  }
- return {scene,camera,update,fire(){age=0;fired=true},
+ return {scene,camera,body,fx,update,fire(){age=0;fired=true},
   reset(){age=9;fired=false;dx=dy=0;fx.reset()}}
 }

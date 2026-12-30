@@ -1,11 +1,12 @@
 {
   "name": "dead-tide",
-  "version": "2.17.0",
+  "version": "2.18.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
     "test": "node test.mjs",
+    "test:girl": "node test-shoulder.mjs && node test-girl.mjs",
     "start": "node serve.mjs",
     "test:rif": "node reference/pistol/check-motion.mjs && node test-p12-cycle.mjs && node test-rif.mjs && node pistol-preview.mjs hip ads ads2 eject dry out lift lock bolt ready",
     "preview:rif": "node pistol-preview.mjs movie proof",
@@ -36,6 +37,7 @@
   },
   "devDependencies": {
     "esbuild": "0.28.2",
-    "playwright-core": "1.63.0"
+    "playwright-core": "1.63.0",
+    "sharp": "^0.35.6"
   }
 }

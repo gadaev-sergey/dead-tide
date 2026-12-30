@@ -58,7 +58,7 @@ export function meleeView(U,environment,slot,{root},grip,scale,pose){
  scene.environment=environment
  const bounce=V()
  let dx=0,dy=0
- function update(dt,time,p,fall){
+ function update(dt,time,p,fall,place){
   const age=p.meleeAge,after=age-contact
   const settle=smooth((after-.18)/(interval-contact-.18))
   const swing=smooth(age/(contact-.13))*(1-settle)
@@ -77,8 +77,11 @@ export function meleeView(U,environment,slot,{root},grip,scale,pose){
   dy=mix(dy,clamp(p.lookY,-.12,.12),1-Math.exp(-dt*12))
   const bob=.008*Math.sin(2*p.step)*p.walk+.0026*Math.sin(time*2.7)+dy*.13+.003*p.vy-.27*p.landing
   pose(body,mount,{step,dx,wind,reach,miss,stop,rebound,ads,side,bob,free,drag,run,jitter})
-  braceWeapon(body,fall)
-  hands(p,time,side,swing,bob)
+  if(place)place(body,swing)
+  else{
+   braceWeapon(body,fall)
+   hands(p,time,side,swing,bob)
+  }
   bounce.setScalar(0)
   for(let i=0;i<U.lamps.value.length;i++){
    const weight=16/(U.lamps.value[i].distanceToSquared(U.eye.value)+9)-.078
@@ -89,5 +92,5 @@ export function meleeView(U,environment,slot,{root},grip,scale,pose){
   moon.intensity=2.2+U.flash.value*3.1
   scene.environmentIntensity=.87+.28*U.flash.value
  }
- return {scene,camera,update,reset(){dx=dy=0}}
+ return {scene,camera,body,update,reset(){dx=dy=0}}
 }

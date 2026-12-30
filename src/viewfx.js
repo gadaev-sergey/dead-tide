@@ -35,20 +35,22 @@ export function viewFX(scene,body,mat,z,slot){
  })
  const smoke=new T.Sprite(new T.SpriteMaterial({map:vapor,depthWrite:false,transparent:true,opacity:0}))
  scene.add(smoke)
+ let lit=false
  return {
-  reset(){smoke.visible=muzzle.visible=false},
-  flash(){smoke.position.copy(muzzle.getWorldPosition(V()));flame.material.rotation=rand()*PI*2},
+  muzzle,smoke,
+  reset(){lit=smoke.visible=muzzle.visible=false},
+  flash(){lit=true;smoke.position.copy(muzzle.getWorldPosition(V()));flame.material.rotation=rand()*PI*2},
   update(dt,age,hands){
    muzzle.visible=age<.062
    muzzle.scale.setScalar(.45+clamp(1-age/.062)*.56)
-   smoke.visible=age<.55
+   smoke.visible=lit&&age<.55
    if(smoke.visible){
     smoke.material.rotation+=dt*1.6
     smoke.position.add(V(.065,.19,-.2).multiplyScalar(dt))
     smoke.scale.setScalar(.084+age*.39)
     smoke.material.opacity=.29*Math.max(0,1-age/.55)
    }
-   poseSleeves(hands,mat.uniforms.time.value)
+   if(hands)poseSleeves(hands,mat.uniforms.time.value)
   }}
 }
 
@@ -58,7 +60,7 @@ export function flight(scene,root,cases,scale,ejection,split=.034){
  const spin=new T.Quaternion(),euler=new T.Euler()
  const pool=cases.map(obj=>{
   scene.add(obj);obj.scale.setScalar(scale)
-  return {obj,age:10,base:V(),q:new T.Quaternion()}
+  return {obj,age:10,base:V(),q:new T.Quaternion(),scale:V()}
  })
  let serial=0
  return {
@@ -72,10 +74,12 @@ export function flight(scene,root,cases,scale,ejection,split=.034){
     if(!h.visible)continue
     if(!c.loose){
      root.getWorldPosition(c.base);root.getWorldQuaternion(c.q)
+     root.getWorldScale(c.scale)
      c.loose=age>=split
     }
     const k=ejection(age,c.seq)
-    h.position.set(k.x,k.y,k.z).multiplyScalar(scale).applyQuaternion(c.q).add(c.base)
+    h.scale.copy(c.scale)
+    h.position.set(k.x,k.y,k.z).multiply(c.scale).applyQuaternion(c.q).add(c.base)
     h.quaternion.copy(c.q).multiply(spin.setFromEuler(euler.set(k.rx,k.ry,k.rz)))
    }
   }

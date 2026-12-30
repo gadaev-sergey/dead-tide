@@ -125,7 +125,7 @@ export function workshop(make,use,interact,close){
   const title=escape?(p.x< -17?'Эвакуация':'На палубу D через B'):
    job==='platform'?'Ремонт платформы  '+repairs.platform*100+'%':job?projects[job].name+'  ·  50%':'Лодка или вертолёт'
   let count=0,nearest=Infinity
-  const show=p.ads<.43&&!p.down
+  const show=p.ads<.43&&!p.down&&!(p.thirdPerson&&(p.reload||p.inspect))
   for(const item of cargo){
    if(!item.active)continue
    const {kind,x,z}=item,r=resources[kind],d=distance(item)

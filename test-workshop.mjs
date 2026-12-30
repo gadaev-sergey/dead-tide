@@ -41,6 +41,7 @@ try{
   await page.evaluate(()=>document.fonts.ready)
   await click('#start')
   await advance(2)
+  await page.waitForSelector('#hud',{timeout:60000})
   await page.evaluate(()=>window.sync())
   await advance(2)
   assert.deepEqual(errors,[])

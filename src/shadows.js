@@ -32,7 +32,10 @@ function depthMaterial(skin){
     else if(joint.z==1.)anchor.x+=(rest.x-position.x)*(buildX-1.);
     vec4 p=mix(pose[int(joint.x)]*vec4(pos,1.),pose[int(joint.z)]*vec4(anchor,1.),joint.w);
     gl_Position=projectionMatrix*viewMatrix*p;
-   }`:`void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+   }`:`void main(){
+    vec3 transformed=position;
+    #include <project_vertex>
+   }`,
   fragmentShader:skin?`
    uniform float opacity;
    void main(){
@@ -67,6 +70,42 @@ function silhouette(source,fullHair){
  }
  g.setIndex(indices);g.boundingSphere=new T.Sphere(V(0,.83,0),2.1)
  return g
+}
+// Fit small ellipsoids to Girl's clothing, hair and limbs in bone space.
+// Each projector sees one instanced draw instead of seven skinned meshes.
+function girlShadow(scene,avatar,material){
+ const shells=[],matrix=new T.Matrix4()
+ function fit(name,x,z,rx,ry,rz){
+  const bone=avatar.getObjectByName(name)
+  shells.push({bone,local:new T.Matrix4().makeScale(rx,ry,rz).setPosition(x,0,z)})
+ }
+ fit('pelvis',.014,.005,.14,.166,.106)
+ fit('spine_02',.047,0,.159,.124,.091)
+ fit('spine_04',.072,.016,.166,.157,.102)
+ fit('neck_01',.032,.005,.09,.06,.06)
+ fit('head',.057,-.004,.129,.099,.108)
+ // X runs along each limb, with opposite signs in the mirrored chains.
+ for(const side of ['l','r']){
+  const s=side==='r'?1:-1
+  fit('upperarm_'+side,-s*.119,0,.176,.052,.054)
+  fit('lowerarm_'+side,-s*.12,0,.155,.037,.039)
+  fit('hand_'+side,-s*.053,0,.071,.036,.03)
+  fit('thigh_'+side,s*.176,0,.296,.086,.093)
+  fit('calf_'+side,s*.209,0,.251,.052,.057)
+  fit('foot_'+side,s*.04,-s*.057,.046,.039,.123)
+ }
+ const proxy=new T.InstancedMesh(new T.SphereGeometry(1,8,6),material,shells.length)
+ proxy.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ scene.add(proxy)
+ return {proxy,sync(){
+  avatar.updateWorldMatrix(true,true)
+  for(let i=0;i<shells.length;i++){
+   const {bone,local}=shells[i]
+   proxy.setMatrixAt(i,matrix.multiplyMatrices(bone.matrixWorld,local))
+  }
+  proxy.instanceMatrix.needsUpdate=true
+  proxy.computeBoundingSphere()
+ }}
 }
 export function shadows(renderer,U,platform,loot){
  const still=new T.Scene(),moving=new T.Scene()
@@ -151,13 +190,18 @@ export function shadows(renderer,U,platform,loot){
   }
  }
  const target=V()
- function render(view,enemies){
+ let girl
+ function render(view,enemies,avatar,muzzle){
   if(bake){atlas(fixed,still,tile);bake=false}
+  if(avatar&&!girl)girl=girlShadow(moving,avatar,rigid)
+  if(girl)girl.proxy.visible=!!avatar
+  if(avatar)girl.sync()
   sync(enemies)
   atlas(live,moving,dynamic)
-  // Mount the torch off-axis so small objects can cast visible silhouettes.
-  torch.position.set(.32,-.21,-.12).applyQuaternion(view.quaternion).add(view.position)
-  torch.lookAt(target.copy(view.position).addScaledVector(U.aim.value,6.1))
+  // Keep the handheld light and gunfire at the muzzle as the camera moves.
+  if(muzzle)torch.position.copy(muzzle)
+  else torch.position.set(.32,-.21,-.12).applyQuaternion(view.quaternion).add(view.position)
+  torch.lookAt(target.copy(muzzle||view.position).addScaledVector(U.aim.value,6.1))
   torch.updateMatrixWorld()
   U.handVP.value.multiplyMatrices(torch.projectionMatrix,torch.matrixWorldInverse)
   U.handPos.value.copy(torch.position)

@@ -72,6 +72,7 @@ try{
  await page.addStyleTag({content:'#guide,#pins,#belt,#boost,#interact,#notice,#suspend,#bearing,.marker{display:none!important}'})
  await page.evaluate(async()=>{
   await document.fonts.ready
+  document.querySelector('#thirdPerson:checked')?.click()
   const control=document.querySelector('#quality')
   control.value='high';control.dispatchEvent(new Event('input'))
   document.querySelector('#start').click()

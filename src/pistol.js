@@ -55,7 +55,7 @@ export function pistol(U,environment){
   scene.environmentIntensity=.87+.28*U.flash.value
  }
  let fired=false,age=10,dx=0,dy=0
- function update(dt,time,p,fall){
+ function update(dt,time,p,fall,place){
   for(const c of brass.pool)c.age+=dt
   age+=dt
   if(fired){brass.emit();age=0}
@@ -90,13 +90,14 @@ export function pistol(U,environment){
   body.rotation.set(mix(.023*free+pitch*ads-.312*run,.129+.042*lift,tilt),
    mix(.228*free+.297*run+.013*step*free,.784+.142*lift,tilt),
    mix(-.092*free-.23*run+.018*step*free-.026*s.kick,-.479-.152*lift-.028*tap,tilt),'YXZ')
-  braceWeapon(body,fall)
+  if(place)place(body,tilt)
+  else braceWeapon(body,fall)
   const wrists=hold(s,loading?when:-1,p)
   brass.move()
   if(fired){fx.flash();fired=false}
-  fx.update(dt,age,wrists)
+  fx.update(dt,age,place?null:wrists)
   light()
  }
- return {scene,camera,update,fire(){fired=true},
+ return {scene,camera,body,fx,brass,update,fire(){fired=true},
   reset(){fired=false;age=10;dx=dy=0;brass.reset();fx.reset()}}
 }

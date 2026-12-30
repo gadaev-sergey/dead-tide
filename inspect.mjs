@@ -23,6 +23,7 @@ try{
  })
  await page.goto(url,{waitUntil:'load'})
  await page.evaluate(()=>document.fonts.ready)
+ await page.evaluate(()=>document.querySelector('#thirdPerson:checked')?.click())
  const advance=t=>page.evaluate(t=>advance(t),t)
  const screenshot=async name=>page.screenshot({path:join(dir,name+'.jpg'),quality:94})
  const move=(dx,dy=0)=>page.evaluate(([movementX,movementY])=>window.dispatchEvent(new MouseEvent('mousemove',{movementX,movementY})),[dx,dy])

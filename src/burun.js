@@ -81,7 +81,7 @@ export function burun(U,environment){
   scene.environmentIntensity=.87+.28*U.flash.value
  }
  let fired=false,age=10,dx=0,dy=0
- function update(dt,time,p,fall){
+ function update(dt,time,p,fall,place){
   for(const c of brass.pool)c.age+=dt
   age+=dt
   if(fired){brass.emit();age=0}
@@ -119,14 +119,15 @@ export function burun(U,environment){
   body.rotation.set(mix(.053*free-.296*run,.097+.05*lift,tilt),
    mix(.19*free+.297*run+.01*step*free,.812+.05*lift,tilt),
    mix(-.092*free-.23*run+.018*step*free-.026*s.kick,-.637-.198*lift-.028*tap,tilt),'YXZ')
-  braceWeapon(body,fall)
+  if(place)place(body,tilt)
+  else braceWeapon(body,fall)
   root.updateWorldMatrix(true,false)
   const wrists=hold(s,loading?when:-1,p)
   brass.move()
   if(fired){fx.flash();fired=false}
-  fx.update(dt,age,wrists)
+  fx.update(dt,age,place?null:wrists)
   light()
  }
- return {scene,camera,update,pickup:display,fire(){fired=true},
+ return {scene,camera,body,fx,brass,update,pickup:display,fire(){fired=true},
   reset(){fired=false;age=10;dx=dy=0;brass.reset();fx.reset()}}
 }

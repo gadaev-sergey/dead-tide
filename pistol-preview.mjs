@@ -154,6 +154,7 @@ try{
  await page.addStyleTag({content:'#hud>*:not(#vignette){display:none!important}'})
  await page.evaluate(async()=>{
   await document.fonts.ready
+  document.querySelector('#thirdPerson:checked')?.click()
   const quality=document.querySelector('#quality')
   quality.value='high';quality.dispatchEvent(new Event('input'))
   document.querySelector('#start').click()

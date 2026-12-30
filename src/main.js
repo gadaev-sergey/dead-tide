@@ -9,9 +9,15 @@ import {clamp,rng} from './render.js'
 const $=sel=>document.querySelector(sel)
 const main=$('main'),hud=$('#hud'),modal=$('#modal'),world=$('#world')
 const input={keys:{},cycle:0,slot:null,dx:0,dy:0,stickX:0,stickY:0}
-const character=$('#girl-data')
-const preferences={thirdPerson:false,sense:100,audio:72,quality:'auto',blur:70,shake:true,flashes:true,survivalBest:0}
-try{Object.assign(preferences,JSON.parse(localStorage.deadTide||'{}'))}catch{}
+const character=typeof DEAD_TIDE_CHARACTER==='undefined'?null:DEAD_TIDE_CHARACTER
+const preferences={thirdPerson:!!character,sense:100,audio:72,quality:'auto',blur:70,shake:true,flashes:true,survivalBest:0}
+try{
+ const saved=JSON.parse(localStorage.deadTide||'{}')
+ // The previous setting enabled exploration only and defaulted to false.
+ if(!saved.combatView)delete saved.thirdPerson
+ Object.assign(preferences,saved)
+}catch{}
+preferences.combatView=true
 const save=()=>{try{localStorage.deadTide=JSON.stringify(preferences)}catch{}}
 const fx=sound(preferences)
 const touch=matchMedia('(pointer:coarse)').matches
@@ -97,8 +103,9 @@ const ui={
    reload.firstChild.nodeValue=label?label+'  '+p.ammo+' / '+cfg.cap:'Перезарядка'
    reload.firstElementChild.style.transform='scaleX('+(1-p.reload/p.duration)+')'
   }
-  reticle.style.setProperty('--gap',(7+p.recoil*420+p.run*6+p.heat*18+(p.weapon===1?10:0))+'px')
-  reticle.style.opacity=p.down||p.reload&&p.weapon===R6?0:melee?1:clamp(1-p.ads*1.25)
+  const gap=7+p.recoil*420+p.run*6+p.heat*18+(p.weapon===1?10:0)
+  reticle.style.setProperty('--gap',gap*(p.thirdPerson?1-.44*p.ads:1)+'px')
+  reticle.style.opacity=p.down||p.reload&&p.weapon===R6?0:melee||p.thirdPerson?1:clamp(1-p.ads*1.25)
   hit.style.opacity=clamp(hitTime*10)
   $('#pain').style.opacity=Math.max(p.damage,p.life<30?.27+.11*Math.sin(time*5):0)
   let k=0
@@ -162,9 +169,10 @@ function begin(){
  fx.start().catch(()=>{})
  pointer()
  if(state==='pause'){screenState('play');lastTime=performance.now();return}
- function launch(){
+ async function launch(){
   try{
    if(!instance)instance=game(preferences,fx,input,ui,character)
+   if(preferences.thirdPerson&&instance.prepare)await instance.prepare()
    instance.reset();instance.update(0);instance.draw()
    screenState('play');lastTime=performance.now()
   }catch(error){
@@ -210,7 +218,7 @@ addEventListener('keydown',e=>{
   const field=$('#thirdPerson')
   field.checked=!field.checked
   field.oninput()
-  ui.info(field.checked?'Вид от третьего лица  ·  Бой от первого':'Вид от первого лица',1.8)
+  ui.info(field.checked?'Вид от третьего лица':'Вид от первого лица',1.8)
  }
  if(e.code==='KeyR'&&!e.repeat)input.reload=true
  if(!e.repeat&&e.code==='KeyB')instance.interact()
@@ -256,7 +264,7 @@ $('#stick').onlostpointercapture=()=>{input.stickX=input.stickY=0;$('#stick i').
 if(touch){
  const watch=$('#clock')
  watch.style.pointerEvents='auto'
- watch.setAttribute('aria-label','Осмотреть перчатку')
+ watch.setAttribute('aria-label','Осмотреть руку')
  watch.onpointerdown=()=>{input.inspect=true}
 }
 $('#shoot').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);input.tap=input.fire=true}
@@ -296,9 +304,9 @@ for(const key of ['sense','audio','blur','shake','flashes','quality','thirdPerso
  el.oninput()
 }
 $('#help').innerHTML=(touch?[
- ['Верстак и посадка','Кнопка при подходе'],['Еда и бинты','Значки припасов'],['Осмотр перчатки','Таймер'],['Движение','Левый стик'],['Обзор','Проведите по экрану'],['Прыжок','Стрелка вверх'],['Огонь или удар','Мишень, лом или топор'],['Прицел','Рамка'],['Перезарядка','Круговая стрелка'],['Смена оружия','Две стрелки']
+ ['Верстак и посадка','Кнопка при подходе'],['Еда и бинты','Значки припасов'],['Осмотр руки','Таймер'],['Движение','Левый стик'],['Обзор','Проведите по экрану'],['Прыжок','Стрелка вверх'],['Огонь или удар','Мишень, лом или топор'],['Прицел','Рамка'],['Перезарядка','Круговая стрелка'],['Смена оружия','Две стрелки']
 ]:[
- ['Верстак и посадка','B'],['Еда / бинт','G / H'],['Движение','W A S D'],['Обзор','Мышь'],['Прыжок','Пробел'],['Огонь или удар','ЛКМ / E'],['Прицел','ПКМ'],['Перезарядка','R'],['Смена оружия','1–6 / Q / Колесо'],['Бег','Shift'],['Осмотр перчатки','V'],...(character?[['Смена камеры','C']]:[]),['На весь экран','F'],['Пауза','Esc / P']
+ ['Верстак и посадка','B'],['Еда / бинт','G / H'],['Движение','W A S D'],['Обзор','Мышь'],['Прыжок','Пробел'],['Огонь или удар','ЛКМ / E'],['Прицел','ПКМ'],['Перезарядка','R'],['Смена оружия','1–6 / Q / Колесо'],['Бег','Shift'],['Осмотр руки','V'],...(character?[['Смена камеры','C']]:[]),['На весь экран','F'],['Пауза','Esc / P']
 ]).map(([a,b])=>'<div>'+a+'<b>'+b+'</b></div>').join('')
 function dialog(help){
  $('#instructions').hidden=!help;$('#prefs').hidden=help;modal.showModal()

@@ -40,6 +40,7 @@ async function play(touch,weapon){
  if(response)assert.ok(response.ok(),response.status()+' '+url)
  await page.evaluate(async level=>{
   await document.fonts.ready
+  document.querySelector('#thirdPerson:checked')?.click()
   const control=document.querySelector('#quality')
   control.value=level;control.dispatchEvent(new Event('input'))
  },touch?'low':'high')

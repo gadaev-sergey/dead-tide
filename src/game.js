@@ -1,3 +1,4 @@
+import {ballistics} from './ballistics.js'
 import {exploration} from './exploration.js'
 import {inspection} from './glove-flex.js'
 import {craft,interaction,projects,resources,supply,useSupply} from './expedition.js'
@@ -66,8 +67,10 @@ export function game(settings,sound,input,ui,character=null){
  const player={}
  const boxes=[...platform.obstacles.filter(o=>!o.slope&&!o.rail),...platform.steps].map(o=>new T.Box3(V(o.x-o.w,o.base||0,o.z-o.d),V(o.x+o.w,o.h,o.z+o.d)))
  const lens=autofocus(boxes)
- const explorer=character?exploration(scene,boxes,character,ui,U):null
- const ray=new T.Ray(),point=V(),sphere=new T.Sphere()
+ const explorer=character?exploration(scene,boxes,character,ui,U,guns):null
+ const shots=ballistics(boxes,enemies.live)
+ const eye=V(),shoulder=V(),fireDirection=V(),fireRotation=new T.Quaternion()
+ let aimPoint
  let focus=8,time=0,next=0,surge=0,autoLow=false,slow=0,previousQuality='',lastRoar=0
  function resize(){
   const w=innerWidth,h=innerHeight
@@ -286,33 +289,9 @@ export function game(settings,sound,input,ui,character=null){
  }
  function trace(dir,damage,reach=96){
   const p=player,cfg=GUNS[p.weapon]
-  ray.set(camera.position,dir)
-  let min=96,target=null,crit=false,partHit
-  for(const box of boxes)if(ray.intersectBox(box,point))min=Math.min(min,camera.position.distanceTo(point))
-  if(ray.direction.y<0)min=Math.min(min,-camera.position.y/ray.direction.y)
-  for(const e of enemies.live){
-   if(e.hp<=0||e.age<.33||cfg.melee&&distance(e,p)>reach+2)continue
-   const s=e.dna.size
-   function test(part,y,z,r,head=false){
-    e.parts[part].localToWorld(sphere.center.set(0,y,z))
-    sphere.radius=r*s
-    if(ray.intersectSphere(sphere,point)){
-     const d=point.distanceTo(camera.position)
-     if(d<min){
-      min=d;target=e;crit=head;partHit=part
-     }
-    }
-   }
-   test('head',.032,.025,.157,true)
-   test('chest',.443,.019,.251)
-   test('chest',.136,.01,.217);test('hips',0,0,.18)
-   for(const side of [-1,1]){
-    test('leg'+side,-.229,0,.144);test('calf'+side,-.19,-.012,.12)
-    test('arm'+side,-.151,0,.136);test('elbow'+side,-.134,0,.134);test('hand'+side,-.082,.014,.089);test('foot'+side,-.009,.055,.119)
-   }
-  }
-  if(min>reach)return null
-  const impact=ray.at(min,V())
+  const hit=p.thirdPerson&&!cfg.melee?shots.shot(shoulder,explorer.muzzle,dir):shots.cast(eye,dir,reach)
+  if(!hit)return null
+  const {distance:min,target,crit,partHit,impact}=hit
   if(target){
    target.hp-=damage*(crit?3:1)*(p.weapon===1?clamp(1.43-min*.041,.24,1):1)
    const dead=target.hp<=0
@@ -333,18 +312,33 @@ export function game(settings,sound,input,ui,character=null){
   player.hits++;if(head)player.critical++
   ui.hit(head,kill)
  }
+ function aimRotation(origin,fallback){
+  if(!player.thirdPerson)return camera.quaternion
+  fireDirection.subVectors(aimPoint,origin)
+  // Do not turn the shot backwards if cover is closer than the barrel.
+  if(fallback&&fireDirection.dot(U.aim.value)<=0)fireDirection.subVectors(aimPoint,fallback)
+  // Rotate the sight frame as a whole so the sweep and spread stay
+  // aligned with the screen, even on turning 180 degrees.
+  return fireRotation.setFromUnitVectors(U.aim.value,fireDirection.normalize()).multiply(camera.quaternion)
+ }
  function swing(){
   player.shots++
-  const result=meleeSweep(player.weapon,camera.quaternion,trace)
+  const result=meleeSweep(player.weapon,aimRotation(eye),trace)
   player.meleeHit=!!result
   if(!result)return
   sound.melee(player.weapon,result.flesh?'flesh':'metal')
   if(result.flesh)scoreHit(result.crit,result.dead)
  }
- function shoot(){
+ function shoot(pose){
   const p=player
   if(p.cool>0||p.reload>0||p.feedTime>.027||!p.ammo||p.switching)return
   const w=p.weapon,cfg=GUNS[w],burst=w===1?10:1
+  let rotation=camera.quaternion
+  if(p.thirdPerson){
+   const muzzle=explorer.aim(time,p,pose,aimPoint)
+   shoulder.set(p.x+.13*Math.cos(p.yaw),p.y+1.45,p.z-.13*Math.sin(p.yaw))
+   rotation=aimRotation(muzzle,shoulder)
+  }
   p.queued=0;p.ammo--;p.shots++;p.cool=cfg.interval+Math.max(-.018,p.cool)
   if(w===P6)p.p6Age=0
   p.recoil+=cfg.kick*(1-.35*p.ads)
@@ -353,7 +347,7 @@ export function game(settings,sound,input,ui,character=null){
   let hit=false,kill=false,head=false
   for(let i=0;i<burst;i++){
    const r=spread*(w===1?Math.sqrt(i/burst):Math.sqrt(Math.random())),a=i*2.4+Math.random()*.59+(w===2?Math.random()*TAU:0)
-   const dir=V(Math.cos(a)*r,Math.sin(a)*r,-1).normalize().applyQuaternion(camera.quaternion)
+   const dir=V(Math.cos(a)*r,Math.sin(a)*r,-1).normalize().applyQuaternion(rotation)
    const result=trace(dir,cfg.damage)
    if(result?.flesh){hit=true;kill||=result.dead;head||=result.crit}
   }
@@ -443,10 +437,12 @@ export function game(settings,sound,input,ui,character=null){
   camera.rotation.set(clamp(p.pitch+(pose?.pitch??0),-1.42,1.42)+p.recoil*shake+Math.sin(time*40)*p.damage*.026*shake,p.yaw,
    (pose?.roll??0)+shake*(.008*Math.cos(p.step)*p.walk+.023*p.damage),'YXZ')
   camera.fov=71-p.ads*19+p.run*4+(camera.aspect<1?13:0)
-  // Weapons always trace from the original eye position.
-  explorer?.update(dt,p,camera,settings.thirdPerson,x,z,firing||input.aim||input.inspect||GUNS[p.weapon].melee&&p.meleeAge<GUNS[p.weapon].interval)
+  eye.copy(camera.position)
+  explorer?.follow(dt,p,camera,settings.thirdPerson)
+  p.thirdPerson=!!explorer?.active
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
   camera.getWorldDirection(U.aim.value);U.eye.value.copy(camera.position)
+  if(p.thirdPerson)aimPoint=shots.aim(camera,U.aim.value,eye)
   for(const item of loot){
    const {slot,x,y,z,spin,root}=item
    const d=distance(item,p)
@@ -466,7 +462,7 @@ export function game(settings,sound,input,ui,character=null){
    const pressed=firing||p.queued>0
    if(GUNS[p.weapon].melee){
     if(updateMelee(p,dt,pressed,sound))swing()
-   }else if(p.weapon===R6?pullTrigger(p,dt,pressed,sound):pressed)shoot()
+   }else if(p.weapon===R6?pullTrigger(p,dt,pressed,sound):pressed)shoot(pose)
   }
   input.tap=false
   // A swipe can move further than a finger length in a slow frame.
@@ -479,24 +475,26 @@ export function game(settings,sound,input,ui,character=null){
   transport.update(time,p.repairs)
   ui.expedition?.(p,time,camera,drift.cargo,bench,transport.sites,near())
   inspection(p,input,dt,firing)
-  weather.update(dt,settings);gun.update(dt,time,p,pose)
+  weather.update(dt,settings)
+  if(p.thirdPerson)explorer.update(dt,time,p,pose,aimPoint,x,z)
+  else gun.update(dt,time,p,pose)
   gun.camera.position.y=.56*smooth(1-Math.abs(1-p.switching/.21))
   ui.hud(p,time,enemies.live,dt)
   if(p.life<=0)ui.finish(time,p)
  }
  function draw(){
   if(previousQuality!==settings.quality)resize()
-  lights.render(camera,enemies.live)
+  lights.render(camera,enemies.live,explorer?.avatar,explorer?.muzzle)
   weather.waves.render(renderer)
   surface.reflect(renderer,camera,hidden)
   if(explorer){
    const view=explorer.active?'third':'first'
    if(renderer.domElement.dataset.view!==view)renderer.domElement.dataset.view=view
   }
-  post.focus(explorer?.active?3:focus,(settings.blur??70)/100,player.ads)
+  post.focus(focus,(settings.blur??70)/100,player.ads)
   post.render(scene,camera,explorer?.active?null:gun)
  }
- return {reset,draw,update,interact,make,use,performance(dt){
+ return {reset,draw,update,interact,make,use,prepare:explorer?.prepare,performance(dt){
   if(settings.quality==='auto'&&!autoLow&&time>1){
    slow=Math.max(0,slow+(dt>.032?dt:-dt*.7))
    if(slow>1.6){autoLow=true;resize()}
