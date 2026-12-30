@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Dead Tide — Походка заражённого</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+/*fonts*/
+:root{color-scheme:dark;--hot:#ff6b39;--ink:#eef3ed;--dim:#a0b4bf;--line:#89a7b42a;--gap:clamp(16px,3.8vw,72px);font:500 13px Plex,monospace;color:var(--ink);background:#091319}
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+main{position:relative;min-height:0}
+canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+header{position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:18px;padding:24px var(--gap) 60px;background:linear-gradient(#0410199e,transparent);pointer-events:none}
+.logo{font:400 27px Anton,Impact,sans-serif;letter-spacing:.03em;display:inline-flex;align-items:center;gap:11px}
+.logo:before{content:'';margin-right:9px;display:inline-block;width:4px;height:26px;transform:skewX(-14deg);background:var(--hot);box-shadow:7px 0 var(--hot),14px 0 var(--hot)}
+h1{font:500 12px Plex,monospace;text-transform:uppercase;letter-spacing:.13em;margin:0;padding:4px 0 4px 18px;border-left:1px solid #ffffff63}
+aside{margin-left:auto;font-size:12px;display:flex;align-items:center;gap:10px;color:#c1d3d9}
+svg{display:block;width:19px;height:19px;fill:currentColor}
+aside svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+#wait{position:absolute;top:45%;text-align:center;left:8%;right:8%;color:var(--dim);line-height:1.8}
+#wait a{color:var(--hot)}
+footer{position:relative;padding:0 var(--gap) max(16px,env(safe-area-inset-bottom));background:#0a141b;border-top:1px solid #6989982b}
+input{display:block;width:100%;margin:1px 0 2px;height:33px;appearance:none;background:transparent;outline-offset:0;cursor:pointer;touch-action:none}
+input::-webkit-slider-runnable-track{height:3px;background:linear-gradient(to right,var(--hot) var(--progress,0%),#314651 var(--progress,0%))}
+input::-webkit-slider-thumb{appearance:none;width:12px;height:12px;background:var(--ink);border-radius:50%;margin-top:-4.5px}
+input::-moz-range-track{background:#314651;height:3px}
+input::-moz-range-progress{height:3px;background:var(--hot)}
+input::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:var(--ink)}
+nav,.row,.group,.clock{display:flex;align-items:center}
+nav{gap:20px;justify-content:space-between}
+.row{gap:clamp(10px,2.4vw,36px)}
+.clock{gap:10px;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock span{color:var(--dim)}
+button{cursor:pointer;background:transparent;color:var(--dim);border:0;border-radius:4px;font:inherit;min-height:38px;min-width:42px;padding:0 14px;display:inline-grid;place-content:center}
+.group{gap:3px}
+button:hover{color:white;background:#ffffff0f}
+button:focus-visible,input:focus-visible{outline:2px solid var(--hot)}
+button[aria-pressed=true]{color:var(--ink);background:#223541}
+#speeds [aria-pressed=true]{color:var(--hot)}
+#speeds:before{content:'';height:19px;width:1px;margin-right:15px;background:#a0b4bf50}
+#transport button{padding:0 9px}
+#toggle{width:42px;height:42px;background:var(--hot);border-radius:50%;color:#0a1115}
+#toggle:hover{background:#ff895a}
+#toggle svg{width:21px;height:21px}
+#toggle[data-play=true] .start,#toggle[data-play=false] .pause{display:none}
+@media(max-width:890px){button{padding:0 9px;font-size:12px}nav,.row{gap:10px}.clock{font-size:12px;gap:5px}#speeds:before{margin-right:6px}aside{font-size:11px}}
+@media(max-width:760px){header{padding-top:17px;gap:11px}.logo{font-size:21px;gap:15px}.logo:before{height:21px}h1{font-size:10px;padding-left:11px;letter-spacing:.065em}aside{font-size:0;gap:0}nav{display:grid;grid-template-columns:1fr auto;row-gap:11px}nav .row:last-child{display:contents}#views{grid-row:2;grid-column:1/3;justify-content:center}#views button{flex:1;max-width:175px}#speeds:before{display:none}#speeds button{min-width:33px;padding:0 6px}.row{gap:7px}#transport button{min-width:34px;padding:0 7px}.clock span{display:none}footer{padding-bottom:max(10px,env(safe-area-inset-bottom))}}
+@media(max-width:380px){.clock{display:none}header aside{display:none}}
+@media(max-height:500px){header{padding-top:10px;gap:12px}header h1,header aside{display:none}footer{padding-bottom:6px}input{height:21px}nav{display:flex;gap:6px}nav .row:last-child{display:flex}#views button,#speeds button{min-width:25px;padding:0 6px;font-size:11px}#toggle{width:34px;height:34px}button{min-height:32px}.clock{display:none}}
+@media(max-height:500px) and (max-width:580px){#views{display:none}}
+</style>
+</head>
+<body>
+<main>
+ <canvas aria-label="Походка заражённого на палубе. Потяните в сторону, чтобы повернуть камеру."></canvas>
+ <header>
+  <div class="logo">DEAD TIDE</div>
+  <h1>Походка заражённого</h1>
+  <aside><svg viewBox="0 0 30 30"><path d="M5 10c6-4 18-3 22 2 4 5-2 10-13 10M10 21c-6-.9-9-5-7-8m15 6-4 3 4 3"/><circle cx="15" cy="14" r="2"/></svg>Потяните, чтобы повернуть камеру</aside>
+ </header>
+ <div id="wait" role="status">Загружаю модель…</div>
+</main>
+<footer>
+ <input id="seek" type="range" min="0" max="288" step="1" value="0" aria-label="Кадр анимации">
+ <nav aria-label="Просмотр анимации">
+  <div class="row">
+   <div id="transport" class="group">
+    <button id="prev" title="На кадр назад (←)" aria-label="На кадр назад"><svg viewBox="0 0 24 24"><path d="M5 5h2v14H5zM19 5v14L9 12z"/></svg></button>
+    <button id="toggle" data-play="true" title="Пауза (пробел)" aria-label="Пауза"><svg viewBox="0 0 24 24"><path class="pause" d="M6 4h4v16H6zM14 4h4v16h-4z"/><path class="start" d="M6 3.5v17L20 12z"/></svg></button>
+    <button id="next" title="На кадр вперёд (→)" aria-label="На кадр вперёд"><svg viewBox="0 0 24 24"><path d="M17 5h2v14h-2zM5 5v14l10-7z"/></svg></button>
+   </div>
+   <div class="clock"><output id="time">0,00</output><span>/ 4,80 с</span></div>
+  </div>
+  <div class="row">
+   <div class="group" id="views" role="group" aria-label="Ракурс">
+    <button data-angle="0" aria-pressed="false">Спереди</button>
+    <button data-angle="-0.62" aria-pressed="true" aria-label="Три четверти">¾</button>
+    <button data-angle="1.570796" aria-pressed="false">Сбоку</button>
+    <button data-angle="3.141593" aria-pressed="false">Сзади</button>
+   </div>
+   <div class="group" id="speeds" role="group" aria-label="Скорость">
+    <button data-rate="0.25" aria-pressed="false">0,25×</button>
+    <button data-rate="0.5" aria-pressed="false">0,5×</button>
+    <button data-rate="1" aria-pressed="true">1×</button>
+   </div>
+  </div>
+ </nav>
+</footer>
+<script>/*app*/</script>
+</body>
+</html>

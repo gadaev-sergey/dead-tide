@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<meta name="theme-color" content="#070e12">
+<title>DEAD TIDE — Эвакуация</title>
+<style>/*styles*/</style>
+</head><body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="watch" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M12 9v5l3 2M10 2h4m-2 0v4m6 2 2-2"/></symbol>
+<symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+<symbol id="shrink" viewBox="0 0 24 24"><path d="M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><path d="M10 2h4l.7 2.8 1.8.8L19 4.2l2.5 3.9-2.1 2.1v3.6l2.1 2.1-2.5 3.9-2.5-1.4-1.8.8L14 22h-4l-.7-2.8-1.8-.8L5 19.8l-2.5-3.9 2.1-2.1v-3.6L2.5 8.1 5 4.2l2.5 1.4 1.8-.8z"/><circle cx="12" cy="12" r="3.3"/></symbol>
+<symbol id="keys" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="1.5"/><path d="M4.6 9h.4m3 0h.4m3.3 0h.4m3.2 0h.4m3.2 0h.4M4.6 12h.4m3 0h.4m3.3 0h.4m3.2 0h.4m3.2 0h.4M8 15.3h8"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 3.5v17l14-8.5z" fill="currentColor"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><path d="M1 17h22m-19 4h16M6 17a6 6 0 0 1 12 0M12 2v5m-8 0 2.4 2.4M20 7l-2.4 2.4M1 12l2 .8m20-.8-2 .8"/></symbol>
+<symbol id="skull" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" stroke="none" d="M12 1C6 1 2 5 2 11l1 5 4 1.7L8 22h2v-3h1v3h2v-3h1v3h2l1-4.3 4-1.7 1-5C22 5 18 1 12 1ZM5.5 9.5q-1 7 5 4v-2zm13 0q1 7-5 4v-2zm-6.5 5-1.5 2.7h3z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 4v16m8-16v16"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="m11 5-7 7 7 7M4 12h17"/></symbol>
+<symbol id="retry" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1 6M4 4v7h7"/></symbol>
+<symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></symbol>
+<symbol id="crowbar" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M1 22.6l1.3-4.5L13.6 3.8a5.1 5.1 0 0 1 8 6.3l-3.8 2.8 1.6-4.5a2.35 2.35 0 0 0-3.7-2.9L4.5 19.8z"/></symbol>
+<symbol id="axe" viewBox="0 0 24 24">
+ <g transform="translate(14.4 7) rotate(37)" fill="currentColor" stroke="none">
+  <path fill-rule="evenodd" d="M-10.6 1Q-7-2.3-2-2.3V-3h4v.7l7-.6Q10.6 2 7.7 6.8Q5.6 2.3 2 2.3h-4Q-4-.4-10.6 1ZM-1 0a1 1 0 1 0 2 0 1 1 0 1 0-2 0"/>
+  <path d="M-1.4 3.2h2.8L1 15l.9 3.5h-4.1l.6-3.5z"/>
+ </g>
+</symbol>
+</defs></svg>
+<div id="world"></div>
+<div id="hud" hidden>
+ <div id="vignette"></div><div id="pain"></div><div id="bearing"></div>
+ <div id="guide"><b id="objective"></b><div><svg viewBox="0 0 24 24"><path d="M12 2l9 19-9-5-9 5z" fill="currentColor"/></svg><span id="target-name"></span></div></div>
+ <div id="pins"></div>
+ <div id="kills"><svg><use href="#skull"/></svg><span>0</span></div>
+ <div id="clock"><svg><use href="#watch"/></svg><span>00:00</span></div>
+ <button id="suspend" class="icon" aria-label="Пауза"><svg><use href="#pause"/></svg></button>
+ <div id="life"><div><i></i><strong>100</strong></div><b></b></div>
+ <div class="marker" id="stash1" hidden></div><div class="marker" id="stash2" hidden></div>
+ <div id="mag">
+  <small id="weapon"></small>
+  <div id="ammo"><strong>12</strong><em>/</em><span id="reserve">36</span></div>
+  <div id="melee" hidden><svg><use href="#crowbar"/></svg>Ближний бой</div>
+  <b></b>
+ </div>
+ <div id="reticle"><i></i><i></i><i></i><i></i><b></b></div>
+ <div id="hit"></div>
+ <div id="reload" hidden>Перезарядка<div></div></div>
+ <div id="surge" hidden>
+  <svg viewBox="0 0 24 24"><path d="M2 14c6 0 6-10 14-10 3 0 5 2 6 5-6-3-7 5-1 5M2 18q3-3 6 0t6 0 6 0l2 1"/></svg>
+  <span></span><i></i>
+ </div>
+ <div id="notice"></div>
+ <div id="boost" hidden></div>
+ <div id="belt" class="supplies"></div>
+ <button id="interact" hidden><kbd>B</kbd><span>Верстак</span></button>
+ <div id="mobile">
+  <div id="stick"><i></i></div>
+  <button id="jump" aria-label="Прыжок"><svg viewBox="0 0 24 24"><path d="M12 17V3m-7 7 7-7 7 7M5 21h14"/></svg></button>
+  <button id="shoot" aria-label="Огонь"><svg><use href="#target"/></svg></button>
+  <button id="scope" aria-label="Прицел"><svg><use href="#expand"/></svg></button>
+  <button id="swap" aria-label="Сменить оружие"><svg viewBox="0 0 24 24"><path d="M3 7h17l-5-5m6 15H4l5 5"/></svg></button>
+  <button id="replace" aria-label="Перезарядить"><svg><use href="#retry"/></svg></button>
+ </div>
+</div>
+<dialog id="workshop" aria-labelledby="work-title">
+ <div class="work-head">
+  <div><div class="eyebrow"><i></i>ПЛАТФОРМА 07</div><h2 id="work-title">Верстак</h2></div>
+  <button id="work-close"><svg><use href="#back"/></svg>На палубу<kbd>B</kbd></button>
+ </div>
+ <div id="stores" class="supplies"></div>
+ <div id="plans">
+  <section><h3>Эвакуация</h3><div id="repairs"></div></section>
+  <section><h3>Снаряжение</h3><div id="equipment"></div></section>
+ </div>
+ <div id="bench-hint" aria-live="polite"></div>
+</dialog>
+<main>
+ <div id="cover"></div><div id="light"></div><canvas id="rain"></canvas>
+ <div id="tools">
+  <button id="sound" class="icon" title="Звук" aria-label="Звук"><svg><use href="#volume"/></svg></button>
+  <button id="full" class="icon" title="На весь экран" aria-label="На весь экран"><svg><use href="#expand"/></svg></button>
+ </div>
+ <div id="panel">
+  <section id="title">
+   <div class="eyebrow"><i></i>ПЛАТФОРМА 07<span></span>СЕВЕРНОЕ МОРЕ</div>
+   <h1 aria-label="Dead Tide"><canvas id="logo" width="1800" height="480">DEAD TIDE</canvas></h1>
+   <p>Соберите припасы, которые волны выбросят на палубу.<br>Почините платформу и спаситесь на лодке или вертолёте.</p>
+  </section>
+  <section id="result" hidden><div class="eyebrow"><i></i><span id="status"></span></div>
+   <h2></h2><p></p><div id="stats"></div>
+  </section>
+  <div id="actions">
+   <button id="start" class="primary"><svg><use href="#play"/></svg><span>Начать игру</span></button>
+   <button id="controls"><svg><use href="#keys"/></svg>Управление</button>
+   <button id="settings"><svg><use href="#gear"/></svg>Настройки</button>
+   <button id="home" hidden><svg><use href="#back"/></svg>В главное меню</button>
+  </div>
+ </div>
+ <footer><svg><use href="#watch"/></svg><span id="record">ВРЕМЯ ВЫЖИВАНИЯ</span><strong>00:00</strong></footer>
+ <dialog id="modal">
+  <div id="instructions">
+   <h3>Управление</h3>
+   <div id="help"></div>
+   <p>Подойдите к припасам у перил, чтобы забрать их. Следуйте за стрелкой. Бинт лечит до 40 единиц, еда даёт до 15 единиц здоровья и ускоряет бег на 15 секунд.</p>
+   <p>Откройте верстак рядом со стартом. Восстановите настил и питание, затем почините лодку или вертолёт. Через синюю площадку B пройдите по мосту на палубу D и садитесь в транспорт.</p>
+   <p>Сразу доступны пистолет «Риф П-12» <kbd>1</kbd> и револьвер «Маяк Р-6» <kbd>4</kbd>. Чтобы прервать перезарядку револьвера, нажмите огонь. Выстрел произойдёт после закрытия барабана.</p>
+   <p>Для ближнего боя сразу доступны лом <kbd>5</kbd> и пожарный топор <kbd>6</kbd>. Подойдите к зомби вплотную и удерживайте кнопку атаки. Обычный зомби погибает от трёх ударов топором в корпус или пяти ударов ломом.</p>
+   <p>Дробовик «Шквал П-6» на синей площадке B слева. Автомат «Бурун А-30» на посту C над красной площадкой A. Оба ствола и патроны можно изготовить на верстаке слева от старта.</p>
+   <p>У борта волна может сбить с ног вас и зомби. Перепрыгните накат или отойдите к центру палубы. После падения вы встанете сами.</p>
+  </div>
+  <div id="prefs">
+   <h3>Настройки</h3>
+   <label>Громкость <input id="audio" type="range" min="0" max="100" step="1"><output></output></label>
+   <label>Чувствительность <input id="sense" type="range" min="10" max="200" step="5"><output></output></label>
+   <label>Графика<select id="quality"><option value="auto">Авто</option><option value="high">Высокая</option><option value="low">Низкая</option></select></label>
+   <label>Размытие фона <input id="blur" type="range" min="0" max="100" step="5"><output></output></label>
+   <label>Тряска камеры<input id="shake" type="checkbox"></label>
+   <label>Вспышки молний<input id="flashes" type="checkbox"></label>
+  </div>
+  <button id="close"><svg><use href="#back"/></svg>Назад</button>
+ </dialog>
+ <div id="error" hidden></div>
+</main>
+<script>/*script*/</script>
+</body></html>

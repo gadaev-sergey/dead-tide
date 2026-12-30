@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Маяк Р-6 · Dead Tide</title>
+<style>
+/*fonts*/
+*{box-sizing:border-box}
+:root{color:#152633;--ink:#152633;--steel:#486271;--orange:#c63c13;--gap:clamp(14px,3vw,51px);font:500 14px Plex,monospace}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:#dce4e6;user-select:none;overflow:hidden}
+header,footer,.row,nav,.badge,.mag,#labels{display:flex;align-items:center}
+header{margin:0 var(--gap);gap:clamp(14px,2.4vw,47px);height:clamp(66px,10.4vh,106px);border-bottom:1px solid #6c8490;flex-shrink:0}
+.badge{font:clamp(17px,2vw,28px) Anton,sans-serif;gap:12px}
+.badge:before{content:'';display:block;width:.26em;height:.84em;border:solid #d74318;border-width:0 .2em;transform:skew(-20deg);box-shadow:inset .06em 0 #dce4e6,inset -.06em 0 #dce4e6;background:#d74318}
+h1{font:600 clamp(21px,3.8vw,48px)/1 Os,sans-serif;margin:0;padding:0 0 .11em clamp(14px,2.4vw,47px);border-left:1px solid #97a8af}
+.code{margin-left:auto;text-align:right;font-size:12px;letter-spacing:.085em}
+.sub{font-size:12px;letter-spacing:.085em;color:var(--steel)}
+main{flex:1;min-height:0;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 49%,#f0f3f1 0%,#e7ebea66 59%,#e5e9e800 87%)}
+#stage{min-height:0;position:relative;flex:1}
+#stage:before{content:'';position:absolute;inset:0 var(--gap);background-size:22px 22px;background-image:linear-gradient(90deg,#5477880a 1px,transparent 1px),linear-gradient(#5477880a 1px,transparent 1px);pointer-events:none}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;position:relative;outline:none}
+canvas:active{cursor:grabbing}
+button,select{border:0;background:none;color:inherit;font:inherit;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+button:hover,select:hover{background:#a4b7c373;color:#182b36}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #ef682a;outline-offset:3px}
+#zoom{display:flex;flex-direction:column;position:absolute;right:var(--gap);bottom:14px;gap:4px}
+#zoom button{font-size:20px;width:40px;height:40px;line-height:1;border:1px solid #8a9da8;background-color:#eef2f1e0}
+#zoom button:hover{background:white}
+#labels{pointer-events:none;position:absolute;top:17px;left:var(--gap);right:var(--gap);justify-content:space-between;font-size:13px;letter-spacing:.05em}
+#state{background:var(--ink);color:#eaf1f3;padding:6px 12px}
+#tips{position:absolute;left:var(--gap);bottom:17px;font-size:11px;color:var(--steel);pointer-events:none}
+nav{display:flex;justify-content:center;gap:3px;padding:13px var(--gap);margin:0 var(--gap);border-top:1px solid #8aa0aa}
+nav button,.mag button{padding:9px clamp(6px,1vw,17px)}
+nav .on{background:var(--ink);color:white}
+footer{padding:18px var(--gap) 22px;gap:21px;background:#14222e;color:#edf4f5;min-height:90px}
+.row{gap:9px}
+#go{background:#f5632c;color:#101c26;padding:13px 18px;font:600 16px Os,sans-serif;letter-spacing:.029em;min-width:149px;display:flex;gap:12px;justify-content:center;align-items:center}
+#go:hover{background:#ff854a}
+#go:before{content:'';display:block;border:solid transparent;border-width:7px 0 7px 11px;border-left-color:#111f2a}
+#go.pause:before{border-width:0 4px;box-sizing:content-box;width:4px;height:14px;border-color:#111f2a}
+.seek{flex:1;min-width:100px}
+#bar{appearance:none;display:block;width:100%;margin:0;cursor:pointer;background:linear-gradient(#f5632c,#f5632c) 0 center /var(--fill,0%) 4px no-repeat,linear-gradient(#536979,#536979) 0 center /100% 4px no-repeat;height:22px}
+#bar::-webkit-slider-thumb{appearance:none;background:#fff;height:14px;width:14px;border-radius:50%}
+#bar::-moz-range-thumb{background:#fff;height:14px;width:14px;border-radius:50%}
+.time{color:#b4c6cf;font-size:11px;display:flex;justify-content:space-between;align-items:center}
+.select select,.step{font:14px Plex,monospace;border:1px solid #516976;padding:8px 7px;min-height:38px}
+option{background:#14222e;color:white}
+.step{font-size:16px;min-width:36px}
+footer button:hover,footer select:hover{color:white;background:#2c4253}
+.mag{display:flex;gap:4px}
+.mag button{min-width:30px;padding:10px 6px;border:1px solid #516976;color:#dce7ec}
+.mag button.on{border-color:#f5632c;color:#ffc6a5;background:#352d2b}
+.slot{display:grid;gap:6px}
+.slot small{font-size:10px;color:#b5c6cf;letter-spacing:.08em}
+.num{display:flex;gap:10px;align-items:center;color:#14222e}
+#dots{display:flex;gap:4px}
+#dots i{display:block;width:10px;height:10px;border-radius:50%;border:1px solid #556b76}
+#dots i.full{background:#d66b19;border-color:#964512}
+@media (max-width:970px){
+ .sub{display:none}footer{gap:12px}#go{min-width:110px;padding:13px 10px}.mag button{min-width:26px}
+ nav{margin:0;padding:10px;flex-wrap:wrap;font-size:13px}#tips{display:none}
+}
+@media (max-width:800px){
+ .code{font-size:10px;letter-spacing:0}footer{flex-wrap:wrap;padding:16px var(--gap);gap:15px 11px}
+ .slot{display:flex;width:100%;align-items:center;justify-content:space-between}
+ #labels{font-size:11px}#zoom button{width:32px;height:32px}#zoom{flex-direction:row}
+}
+@media (max-width:580px){
+ header{height:61px}#go{font-size:14px;min-width:0;padding:10px 11px;gap:7px}
+ .code{max-width:86px}.mag{gap:2px}.mag button{min-width:25px;padding:7px 3px}
+ .seek{min-width:50%}.select{justify-content:flex-end;order:4;flex:1}.slot{width:auto}.slot small{display:none}
+ nav{display:grid;grid-template-columns:repeat(4,1fr);margin:0 8px;padding:8px 0;font-size:12px}
+ nav button{padding:10px 3px}.select{gap:5px}.step{min-width:29px;font-size:12px}.select select{font-size:12px;padding:5px}
+ #state{padding:5px 7px}footer{padding:13px var(--gap);gap:9px}#dots i{width:8px;height:8px}
+}
+@media(max-height:540px){
+ header{height:44px}h1{font-size:23px}
+ nav{font-size:11px;padding:3px}nav button{padding:6px}
+ footer{min-height:0;padding:5px 14px;flex-wrap:nowrap;gap:10px}.slot{width:auto}.slot small{display:none}.mag button{min-width:22px;padding:6px 2px}
+ #labels{top:6px;font-size:10px}#zoom{flex-direction:row;bottom:7px}#zoom button{width:29px;height:29px}#tips{display:none}#go{padding:8px;font-size:13px}
+}
+
+.actions{display:flex;gap:7px}
+#fire{color:white;border:1px solid #6b8394;font:600 16px Os,sans-serif;letter-spacing:.025em;min-width:106px;display:flex;align-items:center;justify-content:center;gap:8px;background:#1f3342}
+#fire:before{content:'';box-sizing:border-box;width:14px;height:14px;border:1px solid currentColor;border-radius:50%;background:radial-gradient(circle,#ff853d 0 2px,transparent 3px)}
+#fire:hover{background:#324e63}
+#fire.active{color:#152633;background:#ff7944;border-color:#ff7944}
+#fire.active:before{background:radial-gradient(circle,currentColor 0 2px,transparent 3px)}
+#fire.pause:before{border-width:0 4px;border-radius:0;background:none;width:12px}
+#go.inactive{background:#1f3342;color:white;box-shadow:inset 0 0 0 1px #6b8394}
+#go.inactive:before{border-left-color:white}
+#go.inactive:hover{background:#324e63}
+@media(max-width:1110px){
+ footer{gap:10px}#go{min-width:124px;padding:12px 9px}#fire{min-width:96px}
+ nav button{padding-inline:7px}.mag button{min-width:26px}
+}
+@media(max-width:900px){
+ footer{flex-wrap:wrap;padding:12px var(--gap)}
+ .slot{display:flex;width:100%;align-items:center;justify-content:space-between}
+}
+@media(max-width:680px){
+ footer{gap:9px}.seek{min-width:26%}.select{order:4;flex:1;justify-content:flex-end}
+ .slot{width:auto}.slot small{display:none}
+ nav{display:grid;grid-template-columns:repeat(5,1fr);margin:0 8px;padding:8px 0;font-size:12px}
+ nav button{padding:9px 2px}
+ #go,#fire{min-width:0;font-size:14px;padding:10px 9px;gap:6px}
+ .actions{gap:5px}
+}
+@media(max-width:385px){
+ .mag button{min-width:21px;padding-inline:3px}
+ .select{gap:3px}.select button,.select select{padding-inline:4px;min-width:23px}
+ nav{font-size:10px;gap:1px}#dots{gap:2px}.num{gap:5px}
+}
+@media(max-height:540px) and (min-width:760px){
+ footer{flex-wrap:nowrap;padding:6px var(--gap);gap:8px}.slot{width:auto}
+ .select{gap:4px}.step{min-width:29px;padding:4px}
+ .actions{gap:4px}#go,#fire{padding:8px 7px;font-size:13px;min-width:80px}
+}
+@media(max-height:540px) and (max-width:759px){
+ footer{padding:4px var(--gap);gap:3px 9px}
+ .slot{width:auto}.seek{min-width:41%}.select{order:4;flex:1;justify-content:flex-end}
+ #go,#fire,nav button{padding-block:5px}
+ nav{display:flex;flex-wrap:nowrap;padding:4px 0;font-size:10px}
+ .select select,.step{min-height:26px;padding-block:3px}
+}
+</style></head>
+<body>
+<header><div class="badge">DEAD TIDE</div><h1>МАЯК Р-6</h1><span class="sub">ШЕСТИЗАРЯДНЫЙ РЕВОЛЬВЕР</span><div class="code">ПЛАТФОРМА 07</div></header>
+<main>
+<div id="stage">
+<canvas aria-label="Объёмный макет револьвера. Перетащите для вращения"></canvas>
+<div id="labels"><span id="state">ОБЩИЙ ВИД</span><span class="num"><span id="dots"></span><span id="count"></span></span></div>
+<div id="tips">Вращение мышью &nbsp; / &nbsp; Масштаб колесом &nbsp; / &nbsp; Пауза пробелом</div>
+<div id="zoom"><button id="plus" aria-label="Приблизить">+</button><button id="minus" aria-label="Отдалить">−</button><button id="reset" title="Исходный вид" aria-label="Исходный вид">↺</button></div>
+</div>
+<nav aria-label="Ракурс"></nav>
+</main>
+<footer>
+<div class="actions"><button id="go">Перезарядка</button>
+<button id="fire" aria-label="Выстрел" title="Самовзвод и выстрел">Выстрел</button></div>
+<div class="seek"><input type="range" min="0" max="720" step="1" value="0" id="bar" aria-label="Кадр анимации">
+<div class="time"><span id="clock">0,00 с</span><span id="duration">6,00 с</span></div></div>
+<div class="row select"><button id="prev" class="step" title="Назад на один кадр" aria-label="Предыдущий кадр">◀</button><button id="next" class="step" title="Вперёд на один кадр" aria-label="Следующий кадр">▶</button>
+<select aria-label="Скорость" id="speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1">1×</option><option value="2" selected>2×</option></select></div>
+<div class="slot"><small>ПАТРОНЫ В БАРАБАНЕ</small><div class="mag"></div></div>
+</footer><script>/*app*/</script></body></html>

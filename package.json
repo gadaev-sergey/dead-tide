@@ -1,0 +1,41 @@
+{
+  "name": "dead-tide",
+  "version": "2.17.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test.mjs",
+    "start": "node serve.mjs",
+    "test:rif": "node reference/pistol/check-motion.mjs && node test-p12-cycle.mjs && node test-rif.mjs && node pistol-preview.mjs hip ads ads2 eject dry out lift lock bolt ready",
+    "preview:rif": "node pistol-preview.mjs movie proof",
+    "test:burun": "node reference/rifle/check-motion.mjs && node test-a30-cycle.mjs && node test-burun.mjs && node rifle-preview.mjs hip ads ads2 eject burst out lift bolt ready",
+    "preview:burun": "node rifle-preview.mjs movie proof",
+    "test:axe": "npm run test:crowbar",
+    "preview:axe": "node crowbar-preview.mjs axe",
+    "build:axe": "node reference/axe/build.mjs && node reference/axe/export.mjs && node reference/axe/capture.mjs",
+    "test:crowbar": "node test-crowbar-cycle.mjs && node test-crowbar.mjs",
+    "preview:crowbar": "node crowbar-preview.mjs",
+    "build:crowbar": "node reference/crowbar/build.mjs && node reference/crowbar/export.mjs && node reference/crowbar/capture.mjs",
+    "test:shkval": "node test-p6-cycle.mjs && node test-shkval.mjs",
+    "preview:shkval": "node shotgun-preview.mjs movie",
+    "test:hands": "node test-hands.mjs",
+    "preview:hands": "node hand-preview.mjs",
+    "test:revolver": "node test-revolver.mjs",
+    "test:expedition": "node test-expedition.mjs && node test-workshop.mjs",
+    "test:night": "node simulation.mjs",
+    "test:rain": "node lights.mjs pool wake drain --raincheck",
+    "test:ocean": "node test-ocean.mjs && node lights.mjs crest surge wash --oceancheck",
+    "test:surge": "node test-surge.mjs"
+  },
+  "dependencies": {
+    "@fontsource/anton": "^6.0.1",
+    "@fontsource/ibm-plex-mono": "^6.0.1",
+    "@fontsource/oswald": "^6.0.1",
+    "three": "0.186.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.63.0"
+  }
+}

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бурун А-30 · Dead Tide</title>
+<style>
+/*fonts*/
+*{box-sizing:border-box}
+:root{color:#152633;--ink:#152633;--steel:#486271;--orange:#ff7136;--gap:clamp(12px,3vw,51px);font:500 14px Plex,monospace}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:#dce4e6;user-select:none;overflow:hidden}
+header,footer,.badge,.actions,.select,nav,#labels,.num,.time{display:flex;align-items:center}
+header{margin:0 var(--gap);gap:clamp(14px,2.4vw,47px);height:clamp(66px,10.4vh,106px);border-bottom:1px solid #6c8490;flex-shrink:0;white-space:nowrap}
+.badge{font:clamp(17px,2vw,28px) Anton,sans-serif;gap:12px}
+.badge:before{content:'';display:block;width:.26em;height:.84em;border:solid #d74318;border-width:0 .2em;transform:skew(-20deg);box-shadow:inset .06em 0 #dce4e6,inset -.06em 0 #dce4e6;background:#d74318}
+h1{font:600 clamp(21px,3.8vw,48px)/1 Os,sans-serif;margin:0;padding:0 0 .11em clamp(14px,2.4vw,47px);border-left:1px solid #97a8af}
+.code{margin-left:auto;text-align:right;font-size:12px;letter-spacing:.085em}
+.sub{font-size:12px;letter-spacing:.085em;color:var(--steel)}
+main{flex:1;min-height:0;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 49%,#f3f5f1 0%,#e7ebea66 59%,#e5e9e800 87%)}
+#stage{min-height:0;position:relative;flex:1}
+#stage:before{content:'';position:absolute;inset:0 var(--gap);background-size:22px 22px;background-image:linear-gradient(90deg,#5477880a 1px,transparent 1px),linear-gradient(#5477880a 1px,transparent 1px);pointer-events:none}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;position:relative;outline:none}
+canvas:active{cursor:grabbing}
+button,select{border:0;background:none;color:inherit;font:inherit;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+button:hover,select:hover{background:#a4b7c373;color:#182b36}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #ef682a;outline-offset:2px}
+#zoom{display:flex;flex-direction:column;position:absolute;right:var(--gap);bottom:14px;gap:4px}
+#zoom button{font-size:20px;width:40px;height:40px;line-height:1;border:1px solid #8a9da8;background-color:#eef2f1e0}
+#zoom button:hover{background:white}
+#labels{pointer-events:none;position:absolute;top:17px;left:var(--gap);right:var(--gap);justify-content:space-between;font-size:13px;letter-spacing:.05em}
+#state{background:var(--ink);color:#eaf1f3;padding:6px 12px}
+.num{gap:12px;padding:5px 9px;background:#dce4e6e8}
+#dots{display:flex;gap:2px;align-items:end}
+#dots i{display:block;width:4px;height:13px;border-radius:2px 2px 0 0;background:#b1c0c6}
+#dots i:nth-child(5n+1):not(:first-child){margin-left:3px}
+#dots .full{background:#d85020}
+#tips{position:absolute;left:var(--gap);bottom:17px;font-size:11px;color:var(--steel);pointer-events:none;background:#dce4e6cc;padding:3px}
+nav{justify-content:center;gap:3px;padding:13px 0;margin:0 var(--gap);border-top:1px solid #8aa0aa}
+nav button{padding:9px clamp(4px,.9vw,17px)}
+nav .on{background:var(--ink);color:white}
+footer{padding:18px var(--gap) 22px;gap:clamp(10px,1.35vw,23px);background:#14222e;color:#edf4f5;min-height:90px}
+footer button:hover,footer select:hover{color:white;background:#2c4253}
+.actions,.select{gap:7px}
+.actions button{font:600 16px Os,sans-serif;padding:0 15px;height:48px;display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid #526877}
+.actions span{font:12px Plex,monospace;color:#a6bbc9}
+.actions .active{border-color:var(--orange);background:#303139;color:#ffb68f}
+.actions .active span{color:var(--orange)}
+#play{background:var(--orange);color:#14222e;display:grid;place-items:center;flex:none;width:48px;height:48px}
+#play:hover{background:#ff935a}
+#play:before{content:'';display:block;border:solid transparent;border-width:8px 0 8px 13px;border-left-color:currentColor;margin-left:3px}
+#play.pause:before{border-width:0 4px;box-sizing:content-box;width:5px;height:16px;border-color:currentColor;margin:0}
+.seek{flex:1;min-width:0}
+#bar{appearance:none;display:block;width:100%;margin:0;cursor:pointer;background:linear-gradient(var(--orange),var(--orange)) 0 center /var(--fill,0%) 4px no-repeat,linear-gradient(#536979,#536979) 0 center /100% 4px no-repeat;height:24px}
+#bar::-webkit-slider-thumb{appearance:none;background:#fff;height:14px;width:14px;border-radius:50%}
+#bar::-moz-range-thumb{background:#fff;height:14px;width:14px;border-radius:50%}
+.time{color:#b4c6cf;font-size:11px;justify-content:space-between}
+.select select,.step{font:14px Plex,monospace;border:1px solid #516976;padding:8px 7px;min-height:40px}
+option{background:#14222e;color:white}
+.step{font-size:16px;min-width:38px;display:grid;place-items:center}
+.step svg{width:14px;height:14px;fill:currentColor}
+#prev svg{transform:rotate(180deg)}
+@media(max-width:1090px){
+ .actions button{padding:0 10px;gap:6px}.actions span{display:none}
+ nav{font-size:13px}nav button{padding-inline:7px}
+}
+@media(max-width:870px){
+ .sub,#tips{display:none}.code{font-size:10px;letter-spacing:0}
+ footer{flex-wrap:wrap;padding:12px var(--gap);gap:10px}
+ .actions{width:100%}.actions button{height:42px;flex:auto;font-size:15px}.actions span{display:inline}
+ #play{width:42px;height:42px}#labels{font-size:11px}
+ #zoom{flex-direction:row}#zoom button{width:36px;height:36px}
+ nav{font-size:12px;padding:9px 0}nav button{padding-inline:4px}
+}
+@media(max-width:727px){
+ header{height:60px}.code{white-space:normal;max-width:76px}
+ nav{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
+ nav [data-view="beauty"]{grid-row:span 2;align-self:stretch}
+ nav button{padding:10px 1px}
+ #state{padding:6px 7px}.num{gap:8px;padding:5px}#dots{gap:1px}#dots i{width:2px;height:10px}#dots i:nth-child(5n+1):not(:first-child){margin-left:1px}
+ .actions,.select{gap:4px}.actions button{font-size:14px;padding:0 5px}
+ .select select,.step{font-size:12px;min-height:37px;min-width:31px;padding:5px}
+}
+@media(max-width:410px){
+ .actions span{display:none}.actions button{font-size:13px}footer{gap:8px}
+ nav{font-size:11px}#play{width:37px;height:37px}
+ .time{font-size:10px}
+}
+@media(max-width:352px){
+ .code{display:none}nav{font-size:10px}.select button{min-width:27px}
+}
+@media(max-height:540px){
+ header{height:40px}h1{font-size:21px}
+ #tips,.sub{display:none}#labels{font-size:10px;top:5px}#state{padding:4px 7px}
+ #zoom{flex-direction:row;bottom:5px}#zoom button{width:29px;height:29px}
+ nav{font-size:10px;padding:4px 0;gap:1px}nav button{padding:5px 2px}
+ footer{min-height:0;padding:6px var(--gap);gap:7px}
+ .actions,.select{gap:4px}.actions span{display:none}
+ .actions button{height:34px;padding:0 7px;font-size:13px}
+ #play{width:34px;height:34px}.time{font-size:10px}#bar{height:19px}
+ .step,.select select{min-width:28px;min-height:32px;font-size:12px;padding:4px}
+}
+@media(max-height:540px) and (min-width:675px){
+ footer{flex-wrap:nowrap}.actions{width:auto}nav{display:flex}
+}
+
+@media(max-width:550px){.actions span{display:none}.actions button{padding:0 3px}}
+@media(max-width:365px){.actions button{font-size:12px}#dots{display:none}}
+@media(max-height:540px) and (min-width:675px){
+ nav{justify-content:center;gap:4px}
+ footer .actions button{padding:0 5px}
+ footer .select select{padding-inline:1px}
+}
+@media(max-width:440px){nav [data-view="receiver"]{font-size:10px}}
+</style></head>
+<body>
+<header><div class="badge">DEAD TIDE</div><h1>БУРУН А-30</h1><span class="sub">АВТОМАТ</span><div class="code">ПЛАТФОРМА 07</div></header>
+<main>
+<div id="stage">
+<canvas aria-label="Объёмный макет автомата. Перетащите для вращения"></canvas>
+<div id="labels"><span id="state">ОБЩИЙ ВИД</span><span class="num"><span id="dots" aria-hidden="true"></span><span id="count"></span></span></div>
+<div id="tips">Вращение мышью &nbsp; / &nbsp; Масштаб колесом &nbsp; / &nbsp; Сдвиг с Shift &nbsp; / &nbsp; Пауза пробелом</div>
+<div id="zoom"><button id="plus" aria-label="Приблизить">+</button><button id="minus" aria-label="Отдалить">−</button><button id="reset" title="Исходный вид" aria-label="Исходный вид">↺</button></div>
+</div>
+<nav aria-label="Ракурс"></nav>
+</main>
+<footer>
+<div class="actions">
+<button id="shot" title="Одиночный выстрел (1)"><span>01</span>Выстрел</button>
+<button id="burst" title="Очередь из пяти выстрелов (2)"><span>02</span>Очередь</button>
+<button id="bolt" title="Затвор и выброс гильзы в замедлении (3)"><span>03</span>Затвор</button>
+<button id="reload" title="Смена магазина и возврат затвора (4)"><span>04</span>Перезарядка</button>
+</div>
+<button id="play" aria-label="Воспроизвести" title="Воспроизвести"></button>
+<div class="seek"><input type="range" min="0" max="99" step="1" value="0" id="bar" aria-label="Кадр анимации">
+<div class="time"><span id="clock">0,00 с</span><span id="duration">1,15 с</span></div></div>
+<div class="select"><button id="prev" class="step" title="Назад на один кадр" aria-label="Предыдущий кадр"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1v12l9-6zM11 1h2v12h-2z"/></svg></button>
+<button id="next" class="step" title="Вперёд на один кадр" aria-label="Следующий кадр"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1v12l9-6zM11 1h2v12h-2z"/></svg></button>
+<select aria-label="Скорость" id="speed"><option value=".1">0,1×</option><option value=".25">0,25×</option><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
+</footer><script>/*app*/</script></body></html>

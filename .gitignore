@@ -1,0 +1,15 @@
+node_modules/
+.DS_Store
+
+# The playable standalone file is published on gh-pages.
+/index.html
+
+# Video exports, turnaround renders and working files for artwork and sound.
+/*.mp4
+/reference/**/*.mp4
+!/reference/Dead-Tide-Walk.mp4
+/reference/**/*.zip
+/reference/**/*.png
+/reference/walk.gif
+/reference/revolver/sound/
+/assets/ART.md

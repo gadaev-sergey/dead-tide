@@ -1,0 +1,3 @@
+# Self-contained viewers embed minified JavaScript, shader libraries and fonts.
+reference/Walk.html -text -diff linguist-generated=true
+reference/**/*-*.html -text -diff linguist-generated=true

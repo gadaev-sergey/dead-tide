@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}} · Dead Tide</title>
+<style>
+/*studio*/
+#dots i{height:13px;width:7px;transform:skewX(-18deg);border-radius:0}
+#dots{gap:4px}
+.num{font-size:12px;letter-spacing:.045em}
+#state{white-space:nowrap}
+#bar{--contact:0%}
+#bar.mark{background:linear-gradient(#ffca9b,#ffca9b) var(--contact) center /2px 14px no-repeat,linear-gradient(var(--orange),var(--orange)) 0 center /var(--fill,0%) 4px no-repeat,linear-gradient(#536979,#536979) 0 center /100% 4px no-repeat}
+@media(max-width:727px),(max-height:540px){.num{font-size:10px;letter-spacing:0}#dots i{width:5px;height:10px}#dots{gap:3px}}
+@media(max-width:415px){#dots{display:none}.num{font-size:9px}}
+@media(max-width:440px){header.long .code{display:none}header.long h1{font-size:clamp(16px,5vw,21px)}}
+</style></head>
+<body>
+<header class="{{layout}}"><div class="badge">DEAD TIDE</div><h1>{{heading}}</h1><span class="sub">БЛИЖНИЙ БОЙ</span><div class="code">ПЛАТФОРМА 07</div></header>
+<main>
+<div id="stage">
+<canvas aria-label="Объёмная модель {{description}}. Потяните, чтобы повернуть"></canvas>
+<div id="labels"><span id="state">ОБЩИЙ ВИД</span><span class="num"><span id="dots" aria-hidden="true"></span><span id="count"></span></span></div>
+<div id="tips">Вращение мышью &nbsp; / &nbsp; Масштаб колесом &nbsp; / &nbsp; Сдвиг с Shift &nbsp; / &nbsp; Пауза пробелом</div>
+<div id="zoom"><button id="plus" aria-label="Приблизить">+</button><button id="minus" aria-label="Отдалить">−</button><button id="reset" title="Исходный вид" aria-label="Исходный вид">↺</button></div>
+</div>
+<nav aria-label="Ракурс"></nav>
+</main>
+<footer>
+<div class="actions">
+<button id="hit" title="Удар с отскоком (1)"><span>01</span>Удар</button>
+<button id="miss" title="Удар мимо цели (2)"><span>02</span>Промах</button>
+<button id="series" title="Удары по корпусу обычного заражённого (3)"><span>03</span>Серия</button>
+<button id="inspect" title="Поворот вокруг оси (4)"><span>04</span>Осмотр</button>
+</div>
+<button id="play" aria-label="Воспроизвести" title="Воспроизвести"></button>
+<div class="seek"><input type="range" min="0" max="100" step="1" value="0" id="bar" aria-label="Кадр анимации">
+<div class="time"><span id="clock">0,00 с</span><span id="duration">0,00 с</span></div></div>
+<div class="select"><button id="prev" class="step" title="Назад на один кадр" aria-label="Предыдущий кадр"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1v12l9-6zM11 1h2v12h-2z"/></svg></button>
+<button id="next" class="step" title="Вперёд на один кадр" aria-label="Следующий кадр"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1v12l9-6zM11 1h2v12h-2z"/></svg></button>
+<select aria-label="Скорость" id="speed"><option value=".1">0,1×</option><option value=".25">0,25×</option><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
+</footer><script>/*app*/</script></body></html>
