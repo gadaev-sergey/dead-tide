@@ -239,7 +239,7 @@ export function optics(renderer,U){
    draw(scatter,world,mist)
    tex.value=world.texture;dx.value.set(1/mist.width,1/mist.height)
    screen.material=composite;renderer.setRenderTarget(film);renderer.render(screen,ortho)
-   renderer.clearDepth();renderer.render(gun.scene,gun.camera)
+   if(gun){renderer.clearDepth();renderer.render(gun.scene,gun.camera)}
    for(let i=0;i<glow.length;i++)draw(i?blur:extract,i?glow[i-1]:film,glow[i])
    draw(grade,film,null)
   }

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dead Tide · Girl</title>
+<style>
+@font-face{font-family:Anton;src:url(data:font/woff2;base64,/*font*/)}
+*{box-sizing:border-box}
+body{margin:0;display:grid;grid-template-columns:clamp(280px,26vw,385px) 1fr;height:100dvh;color:#e8eef0;background:#0d141b;font:15px Arial,sans-serif}
+aside{padding:clamp(20px,3vw,54px);overflow:auto;border-right:1px solid #ffffff20;background:linear-gradient(145deg,#172631,#0b1319)}
+h1{font:clamp(43px,5.1vw,80px)/1.07 Anton;margin:18px 0 8px;letter-spacing:-.02em}
+em{color:#ffa456;font-style:normal}
+p{color:#b4cad3;line-height:1.45;margin:0 0 24px}
+small,time,#current{font:12px monospace;letter-spacing:.08em;color:#94b1bf}
+#current{font-size:15px;color:#ffb374;text-transform:uppercase}
+button{color:inherit;cursor:pointer;background:transparent;border:0;padding:12px;font:inherit}
+#clips button{display:flex;align-items:center;text-align:left;width:100%;border-top:1px solid #ffffff20;gap:14px;padding:clamp(9px,1.7vh,17px) 6px}
+time{margin-left:auto}
+button:hover{background:#ffffff10}
+#clips [aria-pressed=true]{background:#ff9c4a;color:#161615;font-weight:bold}
+[aria-pressed=true] *{color:inherit}
+#view{min-width:0;min-height:0;position:relative;background:radial-gradient(ellipse at 48% 36%,#455e6c,#1b2b36 57%,#0d151c)}
+canvas{position:absolute;inset:0;display:block;cursor:grab}
+header,footer{position:absolute;left:4%;right:4%;display:flex;align-items:center;gap:8px}
+header{top:3%;justify-content:flex-end}
+header span{margin-right:auto}
+footer{bottom:3%;background:#08121bd6;border:1px solid #ffffff28;padding:2px 15px}
+footer button{width:88px}input{flex:1;min-width:20px;accent-color:#ffa456}
+header button{background:#0d1b25a0;border:1px solid #ffffff25}
+@media(max-width:720px){body{grid-template-columns:1fr;grid-template-rows:63dvh 1fr}#view{grid-row:1}aside{padding:14px}h1,p,aside>small,time{display:none}#clips{display:grid;grid-template-columns:repeat(3,1fr);font-size:13px}#clips button{justify-content:center;text-align:center;padding:15px 0}#clips small{display:none}header button{font-size:13px}}
+</style>
+<aside><small><em>DEAD TIDE</em> &nbsp; / &nbsp; ПЕРСОНАЖ</small><h1>GIRL</h1><p>Модель от triangle · Fab<br>Вращай мышью, приближай колесом.</p><div id="clips"></div></aside>
+<div id="view"><header><span id="current">Загрузка…</span><button id="face">Лицо</button><button id="full">В полный рост</button></header>
+<footer><button id="play">Пауза</button><input id="seek" aria-label="Позиция в анимации" type="range" min="0" max="1" step=".001" value="0"></footer></div>
+<script>/*viewer*/</script><script type="text/plain">/*notices*/</script></html>

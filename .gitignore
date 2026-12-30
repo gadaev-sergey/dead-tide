@@ -3,6 +3,9 @@ node_modules/
 
 # The playable standalone file is published on gh-pages.
 /index.html
+# Local character from the owner's Fab library
+/assets/characters/Girl.glb
+/Girl.html
 
 # Video exports, turnaround renders and working files for artwork and sound.
 /*.mp4

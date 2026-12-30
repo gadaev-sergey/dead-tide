@@ -9,7 +9,8 @@ import {clamp,rng} from './render.js'
 const $=sel=>document.querySelector(sel)
 const main=$('main'),hud=$('#hud'),modal=$('#modal'),world=$('#world')
 const input={keys:{},cycle:0,slot:null,dx:0,dy:0,stickX:0,stickY:0}
-const preferences={sense:100,audio:72,quality:'auto',blur:70,shake:true,flashes:true,survivalBest:0}
+const character=$('#girl-data')
+const preferences={thirdPerson:false,sense:100,audio:72,quality:'auto',blur:70,shake:true,flashes:true,survivalBest:0}
 try{Object.assign(preferences,JSON.parse(localStorage.deadTide||'{}'))}catch{}
 const save=()=>{try{localStorage.deadTide=JSON.stringify(preferences)}catch{}}
 const fx=sound(preferences)
@@ -163,7 +164,7 @@ function begin(){
  if(state==='pause'){screenState('play');lastTime=performance.now();return}
  function launch(){
   try{
-   if(!instance)instance=game(preferences,fx,input,ui)
+   if(!instance)instance=game(preferences,fx,input,ui,character)
    instance.reset();instance.update(0);instance.draw()
    screenState('play');lastTime=performance.now()
   }catch(error){
@@ -205,6 +206,12 @@ addEventListener('keydown',e=>{
  if(e.code==='KeyE'&&!e.repeat)input.tap=true
  if(!e.repeat&&e.code==='KeyQ')input.cycle=1
  if(e.code==='KeyV'&&!e.repeat)input.inspect=true
+ if(character&&e.code==='KeyC'&&!e.repeat){
+  const field=$('#thirdPerson')
+  field.checked=!field.checked
+  field.oninput()
+  ui.info(field.checked?'Вид от третьего лица  ·  Бой от первого':'Вид от первого лица',1.8)
+ }
  if(e.code==='KeyR'&&!e.repeat)input.reload=true
  if(!e.repeat&&e.code==='KeyB')instance.interact()
  if(!e.repeat&&e.code==='KeyH')instance.use('bandage')
@@ -276,7 +283,8 @@ $('#sound').onclick=()=>{
  else preferences.audio=previous
  save();volume()
 }
-for(const key of ['sense','audio','blur','shake','flashes','quality']){
+if(!character)$('#camera-option').style.display='none'
+for(const key of ['sense','audio','blur','shake','flashes','quality','thirdPerson']){
  const el=$('#'+key)
  if(el.type==='checkbox')el.checked=preferences[key]
  else el.value=preferences[key]
@@ -290,7 +298,7 @@ for(const key of ['sense','audio','blur','shake','flashes','quality']){
 $('#help').innerHTML=(touch?[
  ['Верстак и посадка','Кнопка при подходе'],['Еда и бинты','Значки припасов'],['Осмотр перчатки','Таймер'],['Движение','Левый стик'],['Обзор','Проведите по экрану'],['Прыжок','Стрелка вверх'],['Огонь или удар','Мишень, лом или топор'],['Прицел','Рамка'],['Перезарядка','Круговая стрелка'],['Смена оружия','Две стрелки']
 ]:[
- ['Верстак и посадка','B'],['Еда / бинт','G / H'],['Движение','W A S D'],['Обзор','Мышь'],['Прыжок','Пробел'],['Огонь или удар','ЛКМ / E'],['Прицел','ПКМ'],['Перезарядка','R'],['Смена оружия','1–6 / Q / Колесо'],['Бег','Shift'],['Осмотр перчатки','V'],['На весь экран','F'],['Пауза','Esc / P']
+ ['Верстак и посадка','B'],['Еда / бинт','G / H'],['Движение','W A S D'],['Обзор','Мышь'],['Прыжок','Пробел'],['Огонь или удар','ЛКМ / E'],['Прицел','ПКМ'],['Перезарядка','R'],['Смена оружия','1–6 / Q / Колесо'],['Бег','Shift'],['Осмотр перчатки','V'],...(character?[['Смена камеры','C']]:[]),['На весь экран','F'],['Пауза','Esc / P']
 ]).map(([a,b])=>'<div>'+a+'<b>'+b+'</b></div>').join('')
 function dialog(help){
  $('#instructions').hidden=!help;$('#prefs').hidden=help;modal.showModal()

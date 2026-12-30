@@ -1,3 +1,4 @@
+import {exploration} from './exploration.js'
 import {inspection} from './glove-flex.js'
 import {craft,interaction,projects,resources,supply,useSupply} from './expedition.js'
 import {salvage} from './salvage.js'
@@ -41,7 +42,7 @@ export const GUNS=[
 ]
 export const formatTime=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-export function game(settings,sound,input,ui){
+export function game(settings,sound,input,ui,character=null){
  const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'})
  renderer.autoClear=false;renderer.localClippingEnabled=true
  document.getElementById('world').appendChild(renderer.domElement)
@@ -65,6 +66,7 @@ export function game(settings,sound,input,ui){
  const player={}
  const boxes=[...platform.obstacles.filter(o=>!o.slope&&!o.rail),...platform.steps].map(o=>new T.Box3(V(o.x-o.w,o.base||0,o.z-o.d),V(o.x+o.w,o.h,o.z+o.d)))
  const lens=autofocus(boxes)
+ const explorer=character?exploration(scene,boxes,character,ui,U):null
  const ray=new T.Ray(),point=V(),sphere=new T.Sphere()
  let focus=8,time=0,next=0,surge=0,autoLow=false,slow=0,previousQuality='',lastRoar=0
  function resize(){
@@ -85,6 +87,7 @@ export function game(settings,sound,input,ui){
    ads:0,walk:0,run:0,step:0,bob:0,lookX:0,lookY:0,recoil:0,damage:0,inv:0,points:0,shots:0,hits:0,critical:0,
    flow:null,down:false,dryAt:0,warning:0,eyeHeight:1.67})
   lens.reset()
+  explorer?.reset()
   drift.reset()
   time=0;next=5.8;surge=45;lastRoar=-3
   sound.cancel();gun=guns[0];gun.reset();fx.clear();enemies.clear();weather.reset()
@@ -440,6 +443,8 @@ export function game(settings,sound,input,ui){
   camera.rotation.set(clamp(p.pitch+(pose?.pitch??0),-1.42,1.42)+p.recoil*shake+Math.sin(time*40)*p.damage*.026*shake,p.yaw,
    (pose?.roll??0)+shake*(.008*Math.cos(p.step)*p.walk+.023*p.damage),'YXZ')
   camera.fov=71-p.ads*19+p.run*4+(camera.aspect<1?13:0)
+  // Weapons always trace from the original eye position.
+  explorer?.update(dt,p,camera,settings.thirdPerson,x,z,firing||input.aim||input.inspect||GUNS[p.weapon].melee&&p.meleeAge<GUNS[p.weapon].interval)
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
   camera.getWorldDirection(U.aim.value);U.eye.value.copy(camera.position)
   for(const item of loot){
@@ -484,8 +489,12 @@ export function game(settings,sound,input,ui){
   lights.render(camera,enemies.live)
   weather.waves.render(renderer)
   surface.reflect(renderer,camera,hidden)
-  post.focus(focus,(settings.blur??70)/100,player.ads)
-  post.render(scene,camera,gun)
+  if(explorer){
+   const view=explorer.active?'third':'first'
+   if(renderer.domElement.dataset.view!==view)renderer.domElement.dataset.view=view
+  }
+  post.focus(explorer?.active?3:focus,(settings.blur??70)/100,player.ads)
+  post.render(scene,camera,explorer?.active?null:gun)
  }
  return {reset,draw,update,interact,make,use,performance(dt){
   if(settings.quality==='auto'&&!autoLow&&time>1){
